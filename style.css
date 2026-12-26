@@ -1,0 +1,164 @@
+/* The same colours as Herobinder; Dungeonbinder's green for its box. */
+:root {
+  color-scheme: light dark;
+  --bg: #e9ebe6;
+  --card: #f7f8f5;
+  --ink: #1c2230;
+  --soft: #505969;
+  --line: #c3c8be;
+  --bar: #1c2230;
+  --blue: #24479e;
+  --on-blue: #fff;
+  --green: #1f6558;
+  --on-green: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141925;
+    --card: #1b2130;
+    --ink: #e7eaf0;
+    --soft: #a7afbd;
+    --line: #38435a;
+    --bar: #0e121b;
+    --blue: #7d9ef0;
+    --on-blue: #0e121b;
+    --green: #74bcae;
+    --on-green: #0e121b;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header,
+main {
+  padding-inline: max(1rem, env(safe-area-inset-left), calc(50vw - 30rem));
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.75rem;
+  background: var(--bar);
+  color: #fff;
+  border-bottom: 3px solid var(--blue);
+}
+.brand,
+h1,
+h2 {
+  font-family: Spectral, Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.3rem;
+}
+main {
+  padding-block: clamp(1.25rem, 5vw, 4rem) 3rem;
+}
+h1 {
+  font-size: clamp(1.8rem, 1.2rem + 3vw, 2.9rem);
+  text-wrap: balance;
+}
+.apps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1.25rem;
+  margin-block: clamp(1.1rem, 3vw, 2.25rem);
+}
+section {
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+section div {
+  padding: 1.25rem;
+}
+h2 {
+  font-size: 1.6rem;
+}
+section p {
+  margin: 0.25rem 0 1.1rem;
+  color: var(--soft);
+}
+a {
+  display: block;
+  padding: 0.7rem 1rem;
+  border-radius: 4px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+.hero a {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+.dungeon a {
+  background: var(--green);
+  color: var(--on-green);
+}
+a:hover {
+  text-decoration: underline;
+}
+a:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.join {
+  margin: 0;
+  text-align: center;
+}
+/* The pictures, the same in light and dark. */
+svg {
+  display: block;
+  width: 100%;
+  background: #1c2230;
+}
+.dungeon svg {
+  background: #13201f;
+}
+.hero .far {
+  fill: #2a3550;
+}
+.hero .shade {
+  fill: #1f3c86;
+}
+.hero .face {
+  fill: #2f58bd;
+}
+.line {
+  fill: none;
+  stroke: #ecdcb4;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.thick {
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.dungeon .far {
+  fill: #13201f;
+}
+.dungeon .face {
+  fill: #2c5a51;
+}
+.grid {
+  fill: none;
+  stroke: #3f7568;
+}
+.token {
+  fill: #ecdcb4;
+}
+.foe {
+  fill: #e0604f;
+}
