@@ -1,29 +1,57 @@
-/* The same colours as Herobinder; Dungeonbinder's green for its box. */
+/* The shared look of Guildbinder, Herobinder and Dungeonbinder: paintings, paper pages and brass rings.
+   Grenze Gotisch is only for the names of the three, Spectral for headings, Barlow for the rest. */
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url(fonts/grenze-gotisch-600.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Spectral;
+  src: url(fonts/spectral-400.woff2) format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Spectral;
+  src: url(fonts/spectral-600.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  src: url(fonts/barlow-semi-condensed-500.woff2) format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  src: url(fonts/barlow-semi-condensed-600.woff2) format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
 :root {
   color-scheme: light dark;
-  --bg: #e9ebe6;
-  --card: #f7f8f5;
-  --ink: #1c2230;
-  --soft: #505969;
-  --line: #c3c8be;
-  --bar: #1c2230;
-  --blue: #24479e;
-  --on-blue: #fff;
-  --green: #1f6558;
-  --on-green: #fff;
+  --night: #1b2130;
+  --paper: #e6e9e4;
+  --sheet: #f6f7f3;
+  --ink: #1b2130;
+  --soft: #4d5767;
+  --line: #c3c9c4;
+  --royal: #23489b;
+  --pine: #1d5a48;
+  --madder: #9a2f26;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141925;
-    --card: #1b2130;
-    --ink: #e7eaf0;
-    --soft: #a7afbd;
-    --line: #38435a;
-    --bar: #0e121b;
-    --blue: #7d9ef0;
-    --on-blue: #0e121b;
-    --green: #74bcae;
-    --on-green: #0e121b;
+    --paper: #151a26;
+    --sheet: #1f2636;
+    --ink: #f2f1ea;
+    --soft: #c6ccd8;
+    --line: #36405a;
+    --royal: #3560c4;
+    --pine: #26745d;
+    --madder: #e08a7c;
   }
 }
 * {
@@ -31,134 +59,290 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
-  font: 1.0625rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 500 1.125rem/1.45 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
 }
-header,
-main {
-  padding-inline: max(1rem, env(safe-area-inset-left), calc(50vw - 30rem));
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 3.75rem;
-  background: var(--bar);
-  color: #fff;
-  border-bottom: 3px solid var(--blue);
-}
-.brand,
 h1,
-h2 {
-  font-family: Spectral, Georgia, "Times New Roman", serif;
-  font-weight: 700;
-  line-height: 1.15;
+h2,
+h3,
+p {
   margin: 0;
 }
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 1.3rem;
+h2,
+h3 {
+  font-family: Spectral, Georgia, serif;
+  font-weight: 600;
+  line-height: 1.15;
 }
-main {
-  padding-block: clamp(1.25rem, 5vw, 4rem) 3rem;
+img {
+  display: block;
+  object-fit: cover;
+}
+
+/* The painting. Its sky is light in every colour scheme, so the name stays dark. */
+header {
+  position: relative;
+  height: 38.75rem;
+  padding: 1.6rem 1rem 0;
+  overflow: hidden;
+  background: #b9c6cf;
+  color: var(--night);
+  text-align: center;
+}
+header img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* On a wide screen the picture moves up, so the castle stays above the pages. */
+  object-position: 50% min(0px, (794px - 62vw) * 0.45);
 }
 h1 {
-  font-size: clamp(1.8rem, 1.2rem + 3vw, 2.9rem);
-  text-wrap: balance;
+  position: relative;
+  font: 600 clamp(3rem, 18vw, 4.5rem) / 1 "Grenze Gotisch", Georgia, serif;
 }
-.apps {
+header p {
+  position: relative;
+  font: 600 1.55rem/1.4 Spectral, Georgia, serif;
+}
+
+/* The open binder: a page for players, a page for the DM. */
+main {
+  position: relative;
+  margin-top: -10.6rem;
+  padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+.book {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 1.25rem;
-  margin-block: clamp(1.1rem, 3vw, 2.25rem);
+  max-width: 72.5rem;
+  margin-inline: auto;
 }
-section {
-  overflow: hidden;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 12px;
+.book section {
+  display: flex;
+  min-width: 0;
+  min-height: 23.75rem;
+  background: var(--sheet);
+  border-radius: 3px;
+  box-shadow: 0 18px 40px rgb(12 16 26 / 45%);
 }
-section div {
-  padding: 1.25rem;
+.dm {
+  flex-direction: row-reverse;
 }
-h2 {
-  font-size: 1.6rem;
+.book section > img,
+.book picture {
+  position: relative;
+  flex: none;
+  width: 38%;
 }
-section p {
-  margin: 0.25rem 0 1.1rem;
+.book section > img {
+  height: auto;
+  object-position: 50% 0;
+}
+.book picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.book section div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 2rem 3.9rem 2rem 2.1rem;
+}
+.book .dm div {
+  padding: 2rem 2.1rem 2rem 3.9rem;
+}
+.book h2 {
+  font-size: 2.25rem;
+}
+.book p {
   color: var(--soft);
+  font-size: 1.1875rem;
 }
-a {
-  display: block;
-  padding: 0.7rem 1rem;
+.book a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1.3rem;
   border-radius: 4px;
+  background: var(--royal);
+  color: #fff;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
 }
-.hero a {
-  background: var(--blue);
-  color: var(--on-blue);
+.book .dm a {
+  background: var(--pine);
 }
-.dungeon a {
-  background: var(--green);
-  color: var(--on-green);
-}
-a:hover {
+.book a:hover {
   text-decoration: underline;
 }
-a:focus-visible {
+.book a:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
 }
+.rings {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 5.75rem;
+  transform: translate(-50%, -50%);
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.rings.tall {
+  display: none;
+}
+.hole {
+  fill: #0f1420;
+}
+.edge {
+  stroke: #6f4f1d;
+  stroke-width: 8.5;
+}
+.brass {
+  stroke: #c99b4a;
+  stroke-width: 6;
+}
+.shine {
+  stroke: #f7e3ae;
+  stroke-width: 1.8;
+}
+
 .join {
-  margin: 0;
+  margin: 2.1rem auto 0;
+  font: 400 1.375rem/1.4 Spectral, Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+}
+.how {
+  max-width: 69.5rem;
+  margin: 3.2rem auto 0;
+  padding-bottom: 2.5rem;
+}
+.how h2 {
+  font-size: 1.875rem;
+}
+ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 2.25rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  counter-increment: step;
+}
+li::before {
+  content: counter(step);
+  grid-row: 1 / 3;
+  color: var(--madder);
+  font: 600 3.6rem/0.8 "Grenze Gotisch", Georgia, serif;
+}
+h3 {
+  font-size: 1.3125rem;
+}
+li p {
+  color: var(--soft);
+}
+footer {
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.9375rem;
   text-align: center;
 }
-/* The pictures, the same in light and dark. */
-svg {
-  display: block;
-  width: 100%;
-  background: #1c2230;
+
+@media (min-width: 701px) {
+  h1 {
+    font-size: clamp(4.4rem, 10vw, 8rem);
+  }
 }
-.dungeon svg {
-  background: #13201f;
+
+/* Pages above each other, pictures on top. */
+@media (max-width: 1000px) {
+  .book {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    max-width: 34rem;
+  }
+  .book section {
+    flex-direction: column;
+    min-height: 0;
+  }
+  .book section > img,
+  .book picture {
+    width: 100%;
+    aspect-ratio: 1080 / 448;
+  }
+  .book section > img {
+    object-position: 50% 14%;
+  }
+  .book section div,
+  .book .dm div {
+    align-items: stretch;
+    gap: 0.6rem;
+    padding: 1.25rem 1.25rem 1.9rem;
+  }
+  .book h2 {
+    font-size: 1.75rem;
+  }
+  .book p {
+    font-size: 1.0625rem;
+  }
+  .rings.wide {
+    /* Not display: none, because the other rings use its drawing. */
+    width: 0;
+    height: 0;
+  }
+  .rings.tall {
+    /* 1.9rem between the pages, with the rings over both edges. */
+    position: relative;
+    top: auto;
+    left: auto;
+    display: block;
+    justify-self: center;
+    width: 17rem;
+    margin-block: -1.6rem;
+    transform: none;
+  }
+  .join {
+    font-size: 1.125rem;
+  }
 }
-.hero .far {
-  fill: #2a3550;
-}
-.hero .shade {
-  fill: #1f3c86;
-}
-.hero .face {
-  fill: #2f58bd;
-}
-.line {
-  fill: none;
-  stroke: #ecdcb4;
-  stroke-width: 4;
-  stroke-linejoin: round;
-}
-.thick {
-  stroke-width: 6;
-  stroke-linecap: round;
-}
-.dungeon .far {
-  fill: #13201f;
-}
-.dungeon .face {
-  fill: #2c5a51;
-}
-.grid {
-  fill: none;
-  stroke: #3f7568;
-}
-.token {
-  fill: #ecdcb4;
-}
-.foe {
-  fill: #e0604f;
+@media (max-width: 700px) {
+  header {
+    height: 24.4rem;
+    padding-top: 1.25rem;
+  }
+  header img {
+    object-position: 50% 50%;
+  }
+  header p {
+    font-size: 1.2rem;
+  }
+  main {
+    margin-top: -4.8rem;
+  }
+  ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

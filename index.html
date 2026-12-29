@@ -7,53 +7,70 @@
 <meta name="description" content="Your heroes and your table, together.">
 <meta name="robots" content="noindex">
 <!-- Everything comes from this site: no scripts, trackers or outside files. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'">
-<meta name="theme-color" content="#1c2230" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e121b" media="(prefers-color-scheme: dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'">
+<meta name="theme-color" content="#1b2130">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/grenze-gotisch-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <p class="brand"><img src="icon.svg" alt="" width="30" height="30">Guildbinder</p>
-  <!-- An account button can go here, at the right. -->
+  <picture>
+    <source media="(max-width: 480px)" srcset="img/departure-phone.webp">
+    <img src="img/departure.webp" srcset="img/departure-1400.webp 1400w, img/departure.webp 1920w" sizes="max(100vw, 1000px)" width="1920" height="1191" alt="Knights ride out from a castle at sunrise" fetchpriority="high">
+  </picture>
+  <h1>Guildbinder</h1>
+  <p>Your heroes and your table, together.</p>
 </header>
 <main>
-  <h1>Your heroes and your table, together.</h1>
   <!-- The apps' addresses are only here. After the move: /herobinder/ and /dungeonbinder/ -->
-  <div class="apps">
-    <section class="hero">
-      <svg viewBox="0 0 320 150" aria-hidden="true">
-        <path class="far" d="M0 150V96l42-30 38 26 52-48 40 34 44-30 50 40 54-26v88z"/>
-        <path class="shade" d="M160 14l46 14v40c0 32-20 54-46 66z"/>
-        <path class="face" d="M160 14l-46 14v40c0 32 20 54 46 66z"/>
-        <path class="line" d="M160 14l46 14v40c0 32-20 54-46 66-26-12-46-34-46-66V28z"/>
-        <path class="line thick" d="M160 38v66M143 84h34M154 107h12"/>
-      </svg>
+  <div class="book">
+    <section class="player">
+      <img src="img/knight.webp" width="560" height="700" alt="">
       <div>
-        <h2>Herobinder</h2>
-        <p>Make and play your hero</p>
-        <a href="https://thekeithlim.github.io/herobinder/" aria-label="Open Herobinder">Open</a>
+        <h2>I’m a player</h2>
+        <p>Herobinder builds your hero with you, step by step. Then it keeps track of everything while you play.</p>
+        <a href="https://thekeithlim.github.io/herobinder/">Make or play a hero</a>
       </div>
     </section>
-    <section class="dungeon">
-      <svg viewBox="0 0 320 150" aria-hidden="true">
-        <path class="far" d="M0 0h320v150H0z"/>
-        <path class="face" d="M40 30h80v30h50V20h110v60h-30v50H140V90h-30v30H40z"/>
-        <path class="grid" d="M60 30v90M80 30v90M100 30v90M120 60v30M140 60v70M160 60v70M180 20v110M200 20v110M220 20v110M240 20v110M260 20v60M40 50h80M40 70h240M40 90h210M40 110h70M140 110h110M170 40h110"/>
-        <path class="line" d="M40 30h80v30h50V20h110v60h-30v50H140V90h-30v30H40z"/>
-        <circle class="token" cx="70" cy="80" r="8"/>
-        <circle class="token" cx="90" cy="60" r="8"/>
-        <circle class="foe" cx="230" cy="50" r="11"/>
-      </svg>
+    <!-- The rings of the binder: beside each other on a wide screen, above each other on a phone. -->
+    <svg class="rings wide" viewBox="0 0 92 306" aria-hidden="true">
+      <defs>
+        <g id="ring">
+          <ellipse class="hole" cx="9" cy="25" rx="7" ry="6"/>
+          <ellipse class="hole" cx="83" cy="25" rx="7" ry="6"/>
+          <path class="edge" d="M9 25C14 3 78 3 83 25"/>
+          <path class="brass" d="M9 24C14 2.500 78 2.500 83 24"/>
+          <path class="shine" d="M13 17C24 4 66 4 76 15"/>
+        </g>
+      </defs>
+      <use href="#ring" y="34"/><use href="#ring" y="136"/><use href="#ring" y="238"/>
+    </svg>
+    <svg class="rings tall" viewBox="0 0 306 92" aria-hidden="true">
+      <use href="#ring" transform="matrix(0 1 1 0 34 0)"/><use href="#ring" transform="matrix(0 1 1 0 136 0)"/><use href="#ring" transform="matrix(0 1 1 0 238 0)"/>
+    </svg>
+    <section class="dm">
+      <picture>
+        <source media="(max-width: 1000px)" srcset="img/dungeon-wide.webp" width="1080" height="448">
+        <img src="img/dungeon-tall.webp" width="720" height="1260" alt="">
+      </picture>
       <div>
-        <h2>Dungeonbinder</h2>
-        <p>Run the map and the game</p>
-        <a href="https://thekeithlim.github.io/dungeonbinder/" aria-label="Open Dungeonbinder">Open</a>
+        <h2>I’m the DM</h2>
+        <p>Dungeonbinder is your map table. Lay out the dungeon, place the monsters, and invite your players.</p>
+        <a href="https://thekeithlim.github.io/dungeonbinder/">Set up or open a table</a>
       </div>
     </section>
   </div>
-  <p class="join"><strong>Joining a game?</strong> Open the link your DM sent you.</p>
+  <p class="join"><strong>Invited to a game?</strong> Open the link your DM sent you. You don’t need an account.</p>
+  <section class="how">
+    <h2>How a game night works</h2>
+    <ol>
+      <li><h3>The DM sets the table</h3><p>They bring a map, or start with the ready-made dungeon.</p></li>
+      <li><h3>Everyone brings a hero</h3><p>Take a finished one, or build your own step by step.</p></li>
+      <li><h3>Open the link and play</h3><p>The DM sends one link. You open it and join the map.</p></li>
+    </ol>
+  </section>
 </main>
+<footer>Paintings: Thomas Cole, The Departure (1837). John Everett Millais, Joan of Arc (1865).</footer>
 </body>
 </html>
