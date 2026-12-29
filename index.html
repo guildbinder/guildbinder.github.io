@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <!-- Everything comes from this site: no scripts, trackers or outside files. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'">
-<meta name="theme-color" content="#1b2130">
+<meta name="theme-color" content="#2a1a10">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/grenze-gotisch-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
@@ -25,30 +25,36 @@
 <main>
   <!-- The apps' addresses are only here. After the move: /herobinder/ and /dungeonbinder/ -->
   <div class="book">
+    <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
     <section class="player">
       <img src="img/knight.webp" width="560" height="700" alt="">
       <div>
-        <h2>I’m a player</h2>
+        <h2>I’m a Player</h2>
         <p>Herobinder builds your hero with you, step by step. Then it keeps track of everything while you play.</p>
         <a href="https://thekeithlim.github.io/herobinder/">Make or play a hero</a>
       </div>
     </section>
-    <!-- The rings of the binder: beside each other on a wide screen, above each other on a phone. -->
-    <svg class="rings wide" viewBox="0 0 92 306" aria-hidden="true">
-      <defs>
-        <g id="ring">
-          <ellipse class="hole" cx="9" cy="25" rx="7" ry="6"/>
-          <ellipse class="hole" cx="83" cy="25" rx="7" ry="6"/>
-          <path class="edge" d="M9 25C14 3 78 3 83 25"/>
-          <path class="brass" d="M9 24C14 2.500 78 2.500 83 24"/>
-          <path class="shine" d="M13 17C24 4 66 4 76 15"/>
-        </g>
-      </defs>
-      <use href="#ring" y="34"/><use href="#ring" y="136"/><use href="#ring" y="238"/>
-    </svg>
-    <svg class="rings tall" viewBox="0 0 306 92" aria-hidden="true">
-      <use href="#ring" transform="matrix(0 1 1 0 34 0)"/><use href="#ring" transform="matrix(0 1 1 0 136 0)"/><use href="#ring" transform="matrix(0 1 1 0 238 0)"/>
-    </svg>
+    <!-- The spine: a brass plate with three rings through the holes of both pages. -->
+    <div class="spine" aria-hidden="true">
+      <svg viewBox="0 0 132 52">
+        <defs>
+          <linearGradient id="brass" x2="0" y2="1">
+            <stop offset="0" stop-color="#fff3c9"/><stop offset=".22" stop-color="#e2b866"/><stop offset=".55" stop-color="#a87830"/><stop offset="1" stop-color="#5d3d12"/>
+          </linearGradient>
+          <g id="ring">
+            <ellipse class="hole" cx="13" cy="38" rx="9" ry="8"/>
+            <ellipse class="hole" cx="119" cy="38" rx="9" ry="8"/>
+            <path class="shade" d="M13 42C22 22 110 22 119 42"/>
+            <path class="edge" d="M13 38C18 2 114 2 119 38"/>
+            <path class="brass" d="M13 37.500C18 1.500 114 1.500 119 37.500"/>
+            <path class="shine" d="M20 21C36 5 90 4 104 13"/>
+          </g>
+        </defs>
+        <use href="#ring"/>
+      </svg>
+      <svg viewBox="0 0 132 52"><use href="#ring"/></svg>
+      <svg viewBox="0 0 132 52"><use href="#ring"/></svg>
+    </div>
     <section class="dm">
       <picture>
         <source media="(max-width: 1000px)" srcset="img/dungeon-wide.webp" width="1080" height="448">
@@ -56,7 +62,7 @@
       </picture>
       <div>
         <h2>I’m the DM</h2>
-        <p>Dungeonbinder is your map table. Lay out the dungeon, place the monsters, and invite your players.</p>
+        <p>Dungeonbinder is your map table. Lay out the dungeon, place the monsters, and invite your Players.</p>
         <a href="https://thekeithlim.github.io/dungeonbinder/">Set up or open a table</a>
       </div>
     </section>
