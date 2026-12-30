@@ -979,7 +979,24 @@
     .atk-change input { width: 90px; min-height: 44px; }
     .atk-tick { display: flex; align-items: center; gap: 10px; min-height: 44px; }
     .atk-tick input { width: 22px; height: 22px; flex: none; }
-    .atk-start { width: 100%; min-height: 48px; margin-top: 12px; }
+    .page-foot:has(.atk-start) .btn { white-space: normal; font-size: 16px; line-height: 1.1; }
+    #atk-told { position: fixed; left: 8px; top: 8px; z-index: 72; width: max-content; max-width: min(430px, calc(100vw - 16px)); padding: 9px 16px 12px; border-radius: 6px; box-shadow: var(--sheet-shadow); font-size: 17px; line-height: 1.35; cursor: pointer; }
+    #atk-told[hidden] { display: none; }
+    #atk-told h2 { font-size: 30px; line-height: 1.2; }
+    #atk-told h2.hit { color: var(--red); }
+    #atk-told h2 span { font: 500 17px "Barlow Semi Condensed", sans-serif; color: var(--ink-2); white-space: nowrap; margin-left: 6px; }
+    #atk-told.on h2 { animation: atk-in 0.2s 0.35s both; }
+    #atk-told.on div { animation: atk-in 0.2s 0.75s both; }
+    @keyframes atk-in { from { opacity: 0; } }
+    #atk-mark { position: absolute; z-index: 30; pointer-events: none; }
+    #atk-mark i { position: absolute; width: var(--d); height: var(--d); left: calc(var(--d) / -2); top: calc(var(--d) / -2); border-radius: 50%; opacity: 0; }
+    #atk-mark u { position: absolute; left: -42px; width: 84px; bottom: calc(var(--d) / -2); height: calc(var(--d) / 2 + 76px); }   /* the way it rises: the Undo message stays off it */
+    #atk-mark.hit i { background: rgba(200, 30, 20, 0.62); animation: atk-flash 0.5s 0.35s; }
+    #atk-mark b { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font: 700 32px/1 "Spectral", serif; color: #fff; white-space: nowrap; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 2px 5px #000; animation: atk-rise 1.7s 0.35s both; }
+    #atk-mark.hit b { color: #ffb3a4; }
+    @keyframes atk-flash { 30% { opacity: 1; } }
+    @keyframes atk-rise { 0% { opacity: 0; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% - 54px)); } }
+    @media (prefers-reduced-motion: reduce) { #atk-told.on h2, #atk-told.on div, #atk-mark b { animation: none; } #atk-mark.hit i { animation: none; opacity: 0.45; } }
     .atk-times { padding: 14px 8px 0; display: flex; flex-direction: column; gap: 6px; }
     .atk-times .btn { align-self: flex-start; margin-top: 4px; }
     .atk-open #hero-slip, .atk-open #next-slip, .atk-open #token-quick-bar, .atk-open .touch-move-bar { visibility: hidden; }
@@ -989,7 +1006,7 @@
     .atk-open .toast { bottom: auto; top: 70px; }
     @media (max-width: 768px) { .topbar:has(.atk-pill) .brand span { display: none; } .atk-card, .atk-card[data-at] { left: 8px; right: 8px; top: auto; bottom: 10px; width: auto; max-height: 62%; padding: 12px 14px 10px; gap: 8px; } }
     /* A phone held sideways: a column at the right edge, over the page */
-    @media (max-height: 480px) { .atk-card, .atk-card[data-at] { position: fixed; left: auto; right: 0; top: var(--topbar-h); bottom: var(--dock-h); width: 334px; max-height: none; padding: 10px 14px; gap: 8px; border-radius: 6px 0 0 6px; } .atk-open .toast { top: 10px; } #hero-slip { width: 168px; padding: 8px 10px 10px; } #hero-slip .face { display: none; } }
+    @media (max-height: 480px) { #atk-told { max-width: 334px; } .atk-card, .atk-card[data-at] { position: fixed; left: auto; right: 0; top: var(--topbar-h); bottom: var(--dock-h); width: 334px; max-height: none; padding: 10px 14px; gap: 8px; border-radius: 6px 0 0 6px; } .atk-open .toast { top: 10px; } #hero-slip { width: 168px; padding: 8px 10px 10px; } #hero-slip .face { display: none; } }
     /* attack:end */
   </style>
 </head>
@@ -13972,6 +13989,7 @@
             return;
           }
 
+          if (msg.type === "atk-told" && State.viewMode === "player") { Attack.onTold(msg); return; }
           if (msg.type === "atk-state" && State.viewMode === "player") { Attack.onState(msg); return; }
           if (msg.type === "wr-fx" && State.viewMode === "player") {
             WaitingRoom.playFx(msg);
@@ -16269,7 +16287,7 @@
           const vp = document.getElementById("viewport");
           if (!bar || bar.hidden || !vp) return;
           const v = vp.getBoundingClientRect();
-          const avoid = ["#atk-card:not([hidden])", "#atk-hint:not([hidden])", "#token-quick-bar.visible", "#party-spot-banner", ".dock-part", "#next-slip", "#fight-strip", "#prep-bar", "#hero-slip", "#turn-banner", ".viewport > .dicechat.open", "#dm-tab-notice:not([hidden])", "#room-lost-notice:not([hidden])"]
+          const avoid = ["#atk-card:not([hidden])", "#atk-hint:not([hidden])", "#atk-told:not([hidden])", "#atk-mark u", "#token-quick-bar.visible", "#party-spot-banner", ".dock-part", "#next-slip", "#fight-strip", "#prep-bar", "#hero-slip", "#turn-banner", ".viewport > .dicechat.open", "#dm-tab-notice:not([hidden])", "#room-lost-notice:not([hidden])"]
             .flatMap(q => [...document.querySelectorAll(q)]).filter(el => el && el.offsetParent !== null).map(el => el.getBoundingClientRect());
           // The phone sheet covers the bottom of the map
           let bottomLimit = v.bottom;
@@ -25699,12 +25717,12 @@
         turn: "",         // whose turn it was when last looked at
         cur: null,        // the attack being worked out
         queue: [],        // attacks waiting for it to end
-        results: new Map(), // link id -> { card, until }
         times: { quick: [0, 0], asked: [0, 0] },
         // Any page
         pick: null,       // { att, tgt, mode, force }: choosing who and with what
         remote: { heroes: [], card: null },   // a Player's page: what the DM's page said
-        sent: 0, seenResult: "",
+        sent: 0,
+        _tales: [], _telling: false, _toldFor: null,   // what happened, waiting to be shown
         _html: "", _press: null, _change: false, _answering: "",
 
         /* ---- Numbers ---- */
@@ -25882,8 +25900,8 @@
             if (a === "take") this.finish("hit"); else if (a === "ask") this.ask("dm", null);
           } else if (step === "dm" && !conn) {
             const n = String(a).match(/^change:(\d{1,3})$/);
-            if (a === "nohit") { c.smite = 0; this.finish(c.atk.save ? "saved" : "miss"); }
-            else if (a === "allow" || n) { if (n) c.damage = Number(n[1]); this.finish("hit"); }
+            if (a === "nohit") { c.smite = 0; c.cancelled = true; this.finish(c.atk.save ? "saved" : "miss"); }
+            else if (a === "allow" || n) { if (n && Number(n[1]) !== c.damage) { c.damage = Number(n[1]); c.changed = true; } this.finish("hit"); }
           }
         },
         // Both are still there, on the map this attack began on
@@ -25913,14 +25931,9 @@
             if (this.inFight(tgt)) { theirs.reaction = c.id; theirs.shield = c.id; }
           }
           if (hit) { const was = tgt.hp; tgt.hp = Math.max(0, was - c.damage); undo.hp = was - tgt.hp; }
-          // One line for everyone. Someone the heroes can't see stays without a name for Players.
-          const line = (a, t) => {
-            const by = `${c.atk.name}${c.smite && hit ? " and Divine Smite" : ""}`, down = hit && undo.hp && tgt.hp <= 0 ? ` ${t} goes down.` : "";
-            if (how === "saved") return `${t} saves against ${a}’s ${by}.`;
-            return hit ? `${a} hits ${t} with ${by}: ${c.damage || "no"} damage.${down}` : `${a} misses ${t} with ${by}${c.shield ? " (Shield)" : ""}.`;
-          };
-          const seen = this.partySees(att), text = line(att.name, tgt.name);
-          TableChat.logEvent(text, { category: hit && c.damage ? "hp-dmg" : "combat", secret: !this.partySees(tgt), playerText: seen ? null : line("Someone unseen", tgt.name) });
+          // The same words on the map and in the chat. Someone the heroes can't see stays without a name for Players.
+          const seen = this.partySees(tgt), mine2 = this.story(how, c, att, tgt, true), told = this.story(how, c, att, tgt, false), text = this.storyText(mine2);
+          TableChat.logEvent(text, { category: hit && c.damage ? "hp-dmg" : "combat", secret: !seen, playerText: this.storyText(told) });
           const t = this.times[c.asked ? "asked" : "quick"];
           t[0]++; t[1] += Date.now() - c.at;
           try { localStorage.setItem(this.TIMES_KEY, JSON.stringify(this.times)); } catch (_) {}
@@ -25928,11 +25941,9 @@
           this.cur = null;
           const changed = undo.hp || undo.action || undo.slots.length;
           const id = HpUndo.newId();
-          if (changed) { UndoManager.push(text, () => this.undo(undo, text, !this.partySees(tgt)), { id, by: "dm", kind: "hp" }); HpUndo._open = null; }
-          const said = how === "saved" ? `${tgt.name} saved against ${c.atk.name}` : hit ? `${att.name}: ${c.damage || "no"} damage to ${tgt.name}` : `${att.name} missed ${tgt.name}`;
+                    const said = how === "saved" ? `${tgt.name} saved against ${c.atk.name}` : hit ? `${att.name}: ${c.damage || "no"} damage to ${tgt.name}` : `${att.name} missed ${tgt.name}`;
+          if (changed) { UndoManager.push(said, () => this.undo(undo, said, !seen), { id, by: "dm", kind: "hp" }); HpUndo._open = null; }
           HpUndo.show(id, said, Boolean(changed), false);
-          const rolled = c.atk.save ? "" : `You rolled ${c.d.nat} ${this.plus(c.atk.hit)} = ${c.total}${c.roll ? ` with ${c.roll}` : ""}.`;
-          this.tell(c, { title: how === "saved" ? "They Saved Against It" : !hit ? "A Miss" : `${c.crit ? "Critical Hit" : c.atk.save ? "It Works" : "A Hit"}: ${c.damage || "No"} Damage`, body: rolled, tgt: c.tgt }, false);
           this.save();
           State.hasUnsavedChanges = true;
           FogEngine.markDirty();
@@ -25940,6 +25951,9 @@
           UI.updateTokenQuickBar();
           Renderer.requestRender();
           SyncManager.broadcastNow({ includeMap: false, includeFog: false });
+          // Everyone at the table: the TV and the room. Someone Players can't see is never in it.
+          if (seen && SceneManager.isViewingLiveScene()) SyncManager.postEnvelope({ type: "atk-told", story: told });
+          this.show(mine2);
           this.next();
           HpUndo.place();   // the card has gone or changed
         },
@@ -25949,15 +25963,102 @@
           for (const [id, l] of u.slots) { const r = this.res[id]; if (r) r.slots[l] = Math.min(this.PEOPLE[r.kind]?.slots?.[l] || 0, (r.slots[l] || 0) + 1); }
           const f = HpUndo.find(u.tgt, u.scene);
           if (f && u.hp) f.tok.hp = Math.min(f.tok.maxHp, f.tok.hp + u.hp);
-          TableChat.logEvent(`Taken back: ${text}`, { category: "status", secret, playerText: u.unseen ? "Taken back: an attack by someone unseen." : null });
+          TableChat.logEvent(`Taken back: ${text}`, { category: "status", secret, playerText: u.unseen ? "Taken back: an attack by someone unseen" : null });
           this.save();
           setTimeout(() => this.push(), 0);
           return `Taken back: ${text}`;
         },
-        // How it ended, for the one who attacked: their Player's card, or a word to the DM (always, unless a line says it already)
-        tell(c, card, dm = true) {
-          if (c.link) this.results.set(c.link, { card: { k: "result", id: c.id, step: "result", tgt: c.tgt, ...card, buttons: [["done", "Done", "btn-primary"]] }, until: Date.now() + 8000 });
-          else if (dm) UI.showToast(`${card.title}. ${card.body.replace(/\*\*/g, "")}`);
+        // An attack that couldn't be made or was stopped: only for whoever chose it
+        tell(c, card) {
+          const conn = c.link ? OnlineRoom.connections.find(k => k.open && k.__link === c.link) : null;
+          if (conn) SyncManager.postEnvelope({ type: "atk-told", story: { kind: "note", first: "", big: card.title, roll: "", lines: [card.body], tgt: "", mark: "" } }, null, conn);
+          else if (!c.link) UI.showToast(`${card.title}. ${card.body.replace(/\*\*/g, "")}`);
+        },
+
+        /* ---- What happened, told to everyone ---- */
+        // For Players (dm false): no Armor Class, no roll of a monster, no name of someone unseen, no sign that the DM stepped in
+        story(how, c, att, tgt, dm) {
+          const a = dm || this.partySees(att) ? att.name : "Someone unseen", t = tgt.name, hit = how === "hit", k = c.atk;
+          const first = k.weapon ? `${a} attacks ${t} with ${/^[aeiou]/i.test(k.name) ? "an" : "a"} ${k.name}.` : `${a} casts ${k.name} ${k.save ? "on" : "at"} ${t}.`;
+          const roll = !c.cancelled && (dm || (k.save ? tgt : att).type === "player") ? `${c.d.nat} ${this.plus(k.save ? c.bonus : k.hit)} = ${c.total}${c.roll ? ` with ${c.roll}` : ""}` : "";
+          const big = c.shield ? "Shield!" : k.save ? (hit ? `${t} fails the save!` : `${t} saves!`) : !hit ? "Miss!" : c.crit ? "Critical Hit!" : "Hit!";
+          let lines = c.shield ? ["The attack misses."] : how === "saved" ? ["No damage."] : [];
+          if (hit) {
+            const sum = (p) => { const terms = [...p.rolls, ...(p.bonus ? [p.bonus] : [])]; return terms.length > 1 ? ` (${terms.join(" + ")})` : ""; };
+            const last = `${t} takes **${c.damage}** damage.`, [one] = c.parts, many = c.parts.length > 1;
+            if (c.changed) lines = [last];
+            else if (!many && !one.note) lines = [`${t} takes ${one.dice} = **${one.raw}** ${one.type} damage${sum(one)}.`];
+            else lines = [...c.parts.map((p, i) => `${many ? `${i ? "Divine Smite" : k.name}: ` : ""}${p.dice} = ${p.raw} ${p.type}${sum(p)}.${!p.note ? "" : p.note === "immune" ? ` It does nothing to ${t}.` : ` It hurts ${t} ${p.final < p.raw ? "less" : "more"} than usual: ${p.final}.`}`), last];
+            if (tgt.hp <= 0) lines.push(`${t} goes down.`);
+          }
+          return { kind: hit ? "hit" : "miss", first, roll, big, lines, tgt: tgt.id, mark: hit ? `−${c.damage}` : how === "saved" ? "Saved" : "Miss" };
+        },
+        storyText(s) { return [s.first, s.roll && `${s.roll}.`, s.big, ...s.lines].filter(Boolean).join(" ").replace(/\*\*/g, ""); },
+        onTold(msg) {
+          const s = msg.story;
+          if (!ATTACK_TEST || !s || typeof s !== "object" || !Array.isArray(s.lines)) return;
+          if (s.kind === "note") this.sent = 0;   // their own choice couldn't be done
+          this.show({ ...s, kind: String(s.kind), lines: s.lines.slice(0, 5) });
+          this.render();
+        },
+        // One at a time; a second one right behind waits until the first could be read
+        show(s) {
+          this._tales.push(s);
+          if (!this._telling) this.showNext();
+        },
+        showNext() {
+          const s = this._tales.shift(), el = document.getElementById("atk-told");
+          this._telling = Boolean(s);
+          if (!s || !el) return;
+          const w = (x) => this.words(x);
+          el.innerHTML = `${s.first ? `<p>${w(s.first)}</p>` : ""}<h2 class="${s.kind === "hit" ? "hit" : ""}">${w(s.big)}${s.roll ? ` <span>${w(s.roll)}</span>` : ""}</h2><div>${s.lines.map(l => `<p>${w(l)}</p>`).join("")}</div>`;
+          el.hidden = false;
+          el.classList.remove("on"); void el.offsetWidth; el.classList.add("on");
+          this._toldFor = s;
+          this.placeTold();
+          this.mark(s);
+          Renderer.requestRender();   // the button beside someone makes room
+          clearTimeout(this._toldTimer);
+          this._toldTimer = setTimeout(() => this.hideTold(), 5000);
+          setTimeout(() => this.showNext(), 1800);
+        },
+        hideTold() { clearTimeout(this._toldTimer); this._toldFor = null; document.getElementById("atk-told").hidden = true; Renderer.requestRender(); },
+        // Where it covers the least: never the one attacked, if there is any other place
+        placeTold() {
+          const el = document.getElementById("atk-told");
+          if (!this._toldFor || el.hidden) return;
+          const v = viewportEl.getBoundingClientRect(), z = State.camera.zoom, W = el.offsetWidth, H = el.offsetHeight;
+          const rect = (q) => { const b = q.getBoundingClientRect(); return { l: b.left - v.left, r: b.right - v.left, t: b.top - v.top, b: b.bottom - v.top }; };
+          const seen = (q) => [...document.querySelectorAll(q)].filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(rect);
+          const bars = seen("#atk-card, #fight-strip, #prep-bar, #turn-banner, #dm-tab-notice, .dock-part, #hero-slip, #next-slip" + (UI.isPhone() ? ", #rightbar" : ""));
+          const top = Math.max(8, ...bars.filter(b => b.t < 60 && b.b < v.height / 2).map(b => b.b + 6)), low = Math.min(v.height - 8, ...bars.filter(b => b.t > v.height / 2).map(b => b.t - 8)) - H;
+          const choice = this._card?.k === "target" ? this.targets(this.tok(this._card.att)).map(t => t.id) : [];
+          const folk = State.tokens.map(t => { const p = Coords.worldToScreen(t.x, t.y), h = t.size * State.grid.cellSize * z / 2; return { l: p.x - h, r: p.x + h, t: p.y - h - 6, b: p.y + h + 24, n: t.id === this._toldFor.tgt || choice.includes(t.id) ? 6 : 1 }; });
+          let best = null;
+          for (const y of [top, low]) for (const x of [(v.width - W) / 2, 8, v.width - W - 8, ...(this.low() ? [window.innerWidth - v.left - W - 8] : [])]) {
+            const cover = (q) => Math.max(0, Math.min(x + W, q.r) - Math.max(x, q.l)) * Math.max(0, Math.min(y + H, q.b) - Math.max(y, q.t));
+            const n = bars.reduce((k, q) => k + cover(q) * 6, 0) + folk.reduce((k, q) => k + cover(q) * q.n, 0);
+            if (y >= 0 && (!best || n < best.n)) best = { x, y, n };
+          }
+          if (!best) best = { x: 8, y: top };
+          el.style.left = `${Math.round(v.left + best.x)}px`; el.style.top = `${Math.round(v.top + best.y)}px`;
+        },
+        // The number that rises from the one attacked, and a short red flash on a hit
+        mark(s) {
+          document.getElementById("atk-mark")?.remove();
+          const t = s.mark && this.tok(s.tgt);
+          if (!t || (!this.isDm() && !this.partySees(t))) return;
+          viewportEl.insertAdjacentHTML("beforeend", `<div id="atk-mark" class="${s.kind === "hit" ? "hit" : ""}" data-tok="${escapeHtml(t.id)}" aria-hidden="true"><u></u><i></i><b>${this.words(s.mark)}</b></div>`);
+          this.followMark();
+          const el = document.getElementById("atk-mark");
+          setTimeout(() => el.remove(), 2200);
+        },
+        followMark() {
+          const el = document.getElementById("atk-mark"), t = el && this.tok(el.dataset.tok);
+          if (!el) return;
+          if (!t) { el.remove(); return; }
+          const p = Coords.worldToScreen(t.x, t.y), d = t.size * State.grid.cellSize * State.camera.zoom * 0.9;
+          el.style.left = `${p.x}px`; el.style.top = `${p.y}px`; el.style.setProperty("--d", `${d}px`);
         },
 
         /* ---- What a card says. Players' cards are made here too: only what they may know goes in. ---- */
@@ -26012,8 +26113,7 @@
           if (c && (c.link === link || (c.step === "dm" && this.connFor(this.tok(c.tgt)) === conn))) return this.waitCard(c.tgt);
           const q = this.queue.find(x => x.link === link);
           if (q) return this.waitCard(q.tgt);
-          const r = this.results.get(link);
-          return r && r.until > Date.now() ? r.card : null;
+          return null;
         },
         // Everyone who plays a hero here gets their own state, when it changed. A page that comes back has none yet, so it gets it at once.
         push() {
@@ -26036,15 +26136,14 @@
           const l = RoomPlayers.linkFor(conn);
           if (!l) return;
           if (act.kind === "atk-answer") {
-            if (act.step === "result") this.results.delete(l.id);
-            else this.answer(String(act.id), String(act.step), String(act.a), conn);
+            this.answer(String(act.id), String(act.step), String(act.a), conn);
           } else if (act.kind === "atk-go") {
             const att = this.tok(act.att), tgt = this.tok(act.tgt), req = { link: l.id, att: act.att, tgt: act.tgt, atk: act.atk, mode: ["adv", "dis"].includes(act.mode) ? act.mode : "", force: false };
             if (this.cur?.link === l.id || this.queue.some(q => q.link === l.id)) { /* one at a time each */ }
             else if (!SceneManager.isViewingLiveScene()) CoDm.notice(conn, "The DM is getting another map ready. Try again in a moment.");
             // Someone the heroes can't see gets the same answer as someone who isn't there
             else if (!att || !RoomPlayers.ownsHero(conn, att) || !tgt || tgt.type !== "monster" || !this.partySees(tgt)) this.tell({ ...req, id: "x" + CoDm.randomHex(4), tgt: "" }, { title: "That Doesn’t Work", body: "They aren’t on this map any more." });
-            else { this.results.delete(l.id); conn.__atk = ""; this.go(req); return; }
+            else { conn.__atk = ""; this.go(req); return; }
           } else return;
           conn.__atk = "";
           this.push();
@@ -26059,6 +26158,8 @@
         /* ---- Choosing ---- */
         start(id) {
           if (!this.canAttack(this.tok(id))) return;
+          this._tales = [];
+          this.hideTold();   // the next attack begins: its map stays free
           this.pick = { att: id, tgt: "", mode: "", force: false };
           if (this.isDm()) {
             UI.go("move");
@@ -26124,9 +26225,7 @@
           if (!RoomPlayers.isRoomClient()) return null;
           const c = this.remote.card;
           if (this.sent) return this.waitCard(this.sentTo);
-          if (c && c.k !== "result") return c;
-          if (this.pick) return this.pickCard();
-          return c && c.id !== this.seenResult ? c : null;
+          return c || (this.pick ? this.pickCard() : null);
         },
         words(s) { return escapeHtml(String(s ?? "").slice(0, 400)).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>"); },
         html(c) {
@@ -26159,9 +26258,8 @@
           this._card = c;
           el.hidden = !c;
           el.innerHTML = html;
-          clearTimeout(this._bye);
-          if (c && c.k === "result") this._bye = setTimeout(() => { this.seenResult = c.id; this.render(); }, 7000);
           if (c) this.place();
+          this.placeTold();
           this.hint();
           Renderer.requestRender();   // the rings and the button on the map
         },
@@ -26203,6 +26301,7 @@
         near() {
           const b = document.getElementById("atk-near");
           if (!b) return;
+          this.followMark();
           if (this.low()) this.hint();
           const drag = State.tokenDrag, t = !this._card && State.activeTool === "select" && (!this.isDm() || State.activeLayer === "tokens") && !UI.tvCleanMode && !State.multiSelect.marquee.active
             && !State.multiSelect.groupDrag.active && SelectionManager.count("tokens") === 1 ? TokenManager.getSelected() : null;
@@ -26217,7 +26316,7 @@
           if (b.dataset.atkStart !== t.id) { b.dataset.atkStart = t.id; this._spot = null; }
           const v = viewportEl.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, foot = me.b + 26;
           const others = State.tokens.filter(k => k.id !== t.id && (this.isDm() || this.partySees(k))).map(k => box(k).all);
-          const panels = [...document.querySelectorAll("#token-quick-bar.visible, .dock-part, #fight-strip, #prep-bar, #turn-banner, #hero-slip, #next-slip, #atk-hint, #undo-bar, #dm-tab-notice, #btn-toggle-inspector, .float-panel, .viewport > .dicechat" + (UI.isPhone() ? ", #rightbar" : ""))]
+          const panels = [...document.querySelectorAll("#token-quick-bar.visible, .dock-part, #fight-strip, #prep-bar, #turn-banner, #hero-slip, #next-slip, #atk-hint, #atk-told, #undo-bar, #dm-tab-notice, #btn-toggle-inspector, .float-panel, .viewport > .dicechat" + (UI.isPhone() ? ", #rightbar" : ""))]
             .filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => e.getBoundingClientRect()).map(q => ({ l: q.left - v.left, r: q.right - v.left, t: q.top - v.top, b: q.bottom - v.top }));
           const cover = (x, y, q) => Math.max(0, Math.min(x + w, q.r) - Math.max(x, q.l)) * Math.max(0, Math.min(y + h, q.b) - Math.max(y, q.t));
           const cost = (dx, dy) => {
@@ -26259,7 +26358,7 @@
             if (set) localStorage.setItem(this.hintKey(), set);
             const now = localStorage.getItem(this.hintKey());
             // On a low screen it makes room for the fight and for the button it leads to
-            el.hidden = this._card || UI.tvCleanMode || (this.low() && (SelectionManager.count("tokens") === 1 || InitiativeTracker.entries.length > 0)) || !(this.isDm() ? now === "on" : now !== "off" && RoomPlayers.isRoomClient() && this.remote.heroes.length);
+            el.hidden = this._card || this._toldFor || UI.tvCleanMode || (this.low() && (SelectionManager.count("tokens") === 1 || InitiativeTracker.entries.length > 0)) || !(this.isDm() ? now === "on" : now !== "off" && RoomPlayers.isRoomClient() && this.remote.heroes.length);
           } catch (_) { el.hidden = true; }
           if (el.hidden) return;
           const v = viewportEl.getBoundingClientRect();
@@ -26286,7 +26385,8 @@
             this.sent = Date.now();
             SyncManager.sendPlayerAction({ kind: "atk-go", ...req });
           } else if (!dm) {
-            if (c.step === "result") this.seenResult = c.id; else { this.sent = Date.now(); this.sentTo = c.tgt; }
+            this.sent = Date.now();
+            this.sentTo = c.tgt;
             SyncManager.sendPlayerAction({ kind: "atk-answer", id: c.id, step: c.step, a });
           } else if (k === "stop") { this.stop(); return; }
           else if (k === "instead") this._answering = `${c.id}:${c.step}`;
@@ -26367,6 +26467,9 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
           viewportEl.insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-primary" id="atk-near" hidden>${ic("fight")}Attack</button>
             <div class="paper" id="atk-hint" role="status" hidden><p>${window.location.hash ? "Tap a monster to attack it." : "Tap a hero or monster, then <strong>Attack</strong>."}</p><button type="button" class="tutor-x" id="btn-atk-hint" title="Hide this" aria-label="Hide this">${ic("x", "ic-s")}</button></div>`);
           for (const id of ["atk-near", "atk-hint"]) for (const ev of ["pointerdown", "pointerup", "mousedown", "dblclick"]) document.getElementById(id).addEventListener(ev, (e) => e.stopPropagation());
+          viewportEl.insertAdjacentHTML("beforeend", `<div class="paper" id="atk-told" role="status" title="Tap to close" hidden></div>`);
+          for (const ev of ["pointerdown", "pointerup", "mousedown", "dblclick"]) document.getElementById("atk-told").addEventListener(ev, (e) => e.stopPropagation());
+          document.getElementById("atk-told").addEventListener("click", () => this.hideTold());
           document.getElementById("btn-atk-hint").addEventListener("click", () => this.hint("off"));
           const el = document.getElementById("atk-card");
           for (const ev of ["pointerdown", "pointerup", "mousedown", "dblclick", "wheel"]) el.addEventListener(ev, (e) => e.stopPropagation());
@@ -26527,7 +26630,7 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
           const inFight = sel && InitiativeTracker.entries.some(e => e.tokenId === sel.id);
           const undo = `<button type="button" class="btn" data-foot="undo">Undo</button>`, done = `<button type="button" class="btn btn-primary" data-foot="done">Done</button>`;
           const html = page === "home" ? `<button type="button" class="btn btn-primary" data-foot="add">Add a Hero or Monster</button>`
-            : page === "token" && sel ? `<button type="button" class="btn" id="btn-tok-toggle-hidden" title="${sel.hidden ? "Let Players see it" : "Players won't see it"}">${sel.hidden ? "Show to Players" : "Hide from Players"}</button><button type="button" class="btn" data-foot="fight">${inFight ? "In the Fight" : "Add to the Fight"}</button>`
+            : page === "token" && sel ? `${Attack.pageHtml(sel)}<button type="button" class="btn" id="btn-tok-toggle-hidden" title="${sel.hidden ? "Let Players see it" : "Players won't see it"}">${sel.hidden ? "Show to Players" : "Hide from Players"}</button><button type="button" class="btn" data-foot="fight">${inFight ? "In the Fight" : "Add to the Fight"}</button>`
             : ["walls", "ground", "notes", "furniture", "light"].includes(page) ? undo + done
             : done;
           if (foot._html === html) return;
@@ -28515,7 +28618,6 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
                     <button type="button" class="btn" id="btn-tok-heal">Heal</button>
                   </div>
                   ${CharForge.heroInfoHtml(sel)}
-                  ${Attack.pageHtml(sel)}
                 </div>
 
                 <div class="chips-block" data-pg="token">
