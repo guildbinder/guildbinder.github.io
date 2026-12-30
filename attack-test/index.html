@@ -997,6 +997,14 @@
     @keyframes atk-flash { 30% { opacity: 1; } }
     @keyframes atk-rise { 0% { opacity: 0; } 12% { opacity: 1; } 65% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-50% - 54px)); } }
     @media (prefers-reduced-motion: reduce) { #atk-told.on h2, #atk-told.on div, #atk-mark b { animation: none; } #atk-mark.hit i { animation: none; opacity: 0.45; } }
+    .atk-memo { padding: 8px 12px; border-left: 4px solid var(--brass); background: var(--field); }
+    .an-one { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; border: 0; border-top: 1px solid var(--edge); padding: 12px 0 4px; margin: 12px 0 0; min-width: 0; }
+    .an-one legend { float: left; grid-column: 1 / -1; font-weight: 700; font-size: 18px; padding: 0; }
+    .an-one .wide { grid-column: 1 / -1; }
+    .an-one .link-btn { justify-self: start; }
+    .an-bad { color: var(--red); font-weight: 600; }
+    #atk-numbers .btn-row { margin: 12px 0; flex-wrap: wrap; }
+    #atk-numbers [aria-invalid] { border-color: var(--red); }
     .atk-times { padding: 14px 8px 0; display: flex; flex-direction: column; gap: 6px; }
     .atk-times .btn { align-self: flex-start; margin-top: 4px; }
     .atk-open #hero-slip, .atk-open #next-slip, .atk-open #token-quick-bar, .atk-open .touch-move-bar { visibility: hidden; }
@@ -1780,7 +1788,7 @@
       // copies and from anything sent to players.
       // cfDvPending: darkvision was unknown when the hero was placed; the first value a read gives fills it in
       // cfSpell (the sheet's concentration spell) and cfExhaustion are the DM's only, like temp HP
-      const HERO_FIELDS = ["cfHero", "tempHp", "ward", "ac", "speed", "cfDvPending", "cfSpell", "cfExhaustion"];
+      const HERO_FIELDS = ["cfHero", "tempHp", "ward", "ac", "speed", "cfDvPending", "cfSpell", "cfExhaustion", "atk"];   // atk: attack numbers (Attack), the DM's side only
       // Conditions synced with CharForge, by CharForge id. Concentrating starts on the sheet;
       // Blessed and Dead stay on the map only.
       const CF_CONDITIONS = {
@@ -1805,7 +1813,8 @@
           speed: id ? optInt(o.speed, 0, 999) : null,
           cfDvPending: Boolean(id && o.cfDvPending === true),
           cfSpell: id ? cleanSpell(o.cfSpell) : null,
-          cfExhaustion: id ? (int(o.cfExhaustion, 0, 6) ?? 0) : 0
+          cfExhaustion: id ? (int(o.cfExhaustion, 0, 6) ?? 0) : 0,
+          ...(ATTACK_TEST && o.atk ? Attack.field(o.atk) : {})
         };
       };
       // Copies also drop a join hold (CharForge.joinPlace): a copy is a token the DM placed, so its vision is on
@@ -4241,6 +4250,7 @@
             isSample: Boolean(opts.isSample),
             ...heroFields(opts)
           };
+          if (ATTACK_TEST) Attack.born(token);
           return token;
         },
 
@@ -24920,7 +24930,6 @@
           const ph = () => UI.isPhone();
           this._topics ||= {
             dm: [
-              ...Attack.helpTopics(true),
               { id: "invite", often: 1, title: "Invite my Players", also: "Copy the Invite Link|Copy Link|Copy Code|Room code", more: "join room code link online phone friends share host send remote",
                 text: () => (this.hosting() ? "Your room is open. Copy the link or the code under **Invite Players** and send it to them. They need nothing else." : "Under **Invite Players**, press **Open the Room**. Then send your Players the link: it opens on their phone or computer."),
                 show: () => ["invite", "#btn-copy-link", "#btn-copy-code", "#btn-start-host"] },
@@ -25049,6 +25058,7 @@
               { id: "space", title: "Make more room for the map", also: "Fold this bar|Hide or show the page", more: "bigger collapse sidebar panel hide fullscreen", when: () => !ph(), text: "The arrow at the end of the bar under the map folds it. The tab on the edge of this page hides the page.", show: () => ["here", "#btn-dock-fold"] },
               { id: "tutorial", when: () => !ATTACK_TEST, title: "Do the Tutorial Again", also: "Back to My Table|Learn by Playing|Show Me How", more: "tutorial learn guide beginner lesson teach new practice course start intro", text: "Two parts of five small steps, on a practice map. Your own maps stay as they are, and Players see nothing of it.", acts: [["btn-tutor-1", "Run a Game", () => Tutorial.start(1)], ["btn-tutor-2", "Build Your Own Map", () => Tutorial.start(2)]] },
               { id: "steps", title: "Get the first steps back", also: "Hide", more: "getting ready beginner start list", text: "The three steps for a new table show on the first page until you hide them.", act: ["btn-help-steps", "Show Me the First Steps", () => UI.hideSteps(false)] },
+              ...Attack.helpTopics(true),
               { id: "guild", title: "Go back to Guildbinder", also: "Back to Guildbinder", more: "home site link apps", text: "**Back to Guildbinder** opens it in a new tab.", show: () => ["more", "#link-guildbinder"] },
               { id: "parts", title: "Open or Close Every Part", more: "fold collapse expand panel page section", text: "Tap a title on a page to open or close that part, or do them all at once here.", act: ["btn-inspector-toggle-all", "Open or Close Every Part", () => UI.toggleAllInspectorCards()] },
               { id: "parts-order", title: "Put the Parts Back in Order", more: "reset layout panel page section arrange sort", text: "You can drag a title on a page to move that part. This puts them all back.", act: ["btn-inspector-reset-layout", "Put the Parts Back in Order", () => UI.resetInspectorCardLayout()] }
@@ -25692,27 +25702,80 @@
         KEY: "arcanetable_attack_v1",
         TIMES_KEY: "arcanetable_attack_times_v1",
         // SRD 5.1 (2014). dmg is [dice, sides, bonus, type]. Saves are the bonus to the roll.
-        // Another monster needs only another entry here; the token's name finds it ("Goblin 2" is a Goblin).
+        // The two ready-made heroes. The monsters are below. A name finds them ("Goblin 2" is a Goblin).
         PEOPLE: {
           "isaura": { ac: 18, hp: 28, saves: { str: 3, dex: 0, con: 2, int: -1, wis: 3, cha: 5 }, slots: { 1: 3 }, smite: true, attacks: [
             { id: "longsword", name: "Longsword", hit: 5, reach: 5, dmg: [1, 8, 3, "slashing"], weapon: true },
             { id: "javelin", name: "Javelin", hit: 5, range: [30, 120], dmg: [1, 6, 3, "piercing"], weapon: true }] },
           "maelis": { ac: 12, hp: 17, saves: { str: -1, dex: 2, con: 1, int: 5, wis: 3, cha: 0 }, slots: { 1: 4, 2: 2 }, shield: true, attacks: [
             { id: "fire-bolt", name: "Fire Bolt", hit: 5, range: [120, 120], dmg: [1, 10, 0, "fire"] },
-            { id: "poison-spray", name: "Poison Spray", save: "con", dc: 13, range: [10, 10], dmg: [1, 12, 0, "poison"] }] },
-          "goblin": { ac: 15, hp: 7, saves: { str: -1, dex: 2, con: 0, int: 0, wis: -1, cha: -1 }, attacks: [
-            { id: "scimitar", name: "Scimitar", hit: 4, reach: 5, dmg: [1, 6, 2, "slashing"], weapon: true },
-            { id: "shortbow", name: "Shortbow", hit: 4, range: [80, 320], dmg: [1, 6, 2, "piercing"], weapon: true }] },
-          "skeleton": { ac: 13, hp: 13, kind: "undead", saves: { str: 0, dex: 2, con: 2, int: -2, wis: -1, cha: -3 }, vulnerable: ["bludgeoning"], immune: ["poison"], attacks: [
-            { id: "shortsword", name: "Shortsword", hit: 4, reach: 5, dmg: [1, 6, 2, "piercing"], weapon: true },
-            { id: "shortbow", name: "Shortbow", hit: 4, range: [80, 320], dmg: [1, 6, 2, "piercing"], weapon: true }] },
-          "ogre": { ac: 11, hp: 59, kind: "giant", saves: { str: 4, dex: -1, con: 3, int: -3, wis: -2, cha: -2 }, attacks: [
-            { id: "greatclub", name: "Greatclub", hit: 6, reach: 5, dmg: [2, 8, 4, "bludgeoning"], weapon: true },
-            { id: "javelin", name: "Javelin", hit: 6, reach: 5, range: [30, 120], dmg: [2, 6, 4, "piercing"], weapon: true }] }
+            { id: "poison-spray", name: "Poison Spray", save: "con", dc: 13, range: [10, 10], dmg: [1, 12, 0, "poison"] }] }
         },
+        // The built-in monsters that are in the System Reference Document 5.1 by Wizards of the Coast LLC (CC BY 4.0)
+        // srd:start (made by qa/srd/monsters.py, don't change it by hand)
+        MONSTERS: {
+          "Goblin": {"ac":15,"hp":7,"sv":[-1,2,0,0,-1,-1],"attacks":[{"name":"Scimitar","hit":4,"reach":5,"dmg":[1,6,2,"slashing"]},{"name":"Shortbow","hit":4,"range":[80,320],"dmg":[1,6,2,"piercing"]}]},
+          "Hobgoblin": {"ac":18,"hp":11,"sv":[1,1,1,0,0,-1],"attacks":[{"name":"Longsword","hit":3,"reach":5,"dmg":[1,8,1,"slashing"]},{"name":"Longsword (Two Hands)","hit":3,"reach":5,"dmg":[1,10,1,"slashing"]},{"name":"Longbow","hit":3,"range":[150,600],"dmg":[1,8,1,"piercing"]}]},
+          "Bugbear": {"ac":16,"hp":27,"sv":[2,2,1,-1,0,-1],"attacks":[{"name":"Morningstar","hit":4,"reach":5,"dmg":[2,8,2,"piercing"]},{"name":"Javelin","hit":4,"reach":5,"dmg":[2,6,2,"piercing"]},{"name":"Javelin (Thrown)","hit":4,"range":[30,120],"dmg":[1,6,2,"piercing"]}]},
+          "Kobold": {"ac":12,"hp":5,"sv":[-2,2,-1,-1,-2,-1],"attacks":[{"name":"Dagger","hit":4,"reach":5,"dmg":[1,4,2,"piercing"]},{"name":"Sling","hit":4,"range":[30,120],"dmg":[1,4,2,"bludgeoning"]}]},
+          "Skeleton": {"ac":13,"hp":13,"sv":[0,2,2,-2,-1,-3],"kind":"undead","immune":["poison"],"vulnerable":["bludgeoning"],"attacks":[{"name":"Shortsword","hit":4,"reach":5,"dmg":[1,6,2,"piercing"]},{"name":"Shortbow","hit":4,"range":[80,320],"dmg":[1,6,2,"piercing"]}]},
+          "Zombie": {"ac":8,"hp":22,"sv":[1,-2,3,-4,0,-3],"kind":"undead","immune":["poison"],"attacks":[{"name":"Slam","hit":3,"reach":5,"dmg":[1,6,1,"bludgeoning"]}]},
+          "Ghoul": {"ac":12,"hp":22,"sv":[1,2,0,-2,0,-2],"kind":"undead","immune":["poison"],"attacks":[{"name":"Bite","hit":2,"reach":5,"dmg":[2,6,2,"piercing"]},{"name":"Claws","hit":4,"reach":5,"dmg":[2,4,2,"slashing"],"note":"{t} must make a DC 10 Constitution save or be paralyzed for up to 1 minute, with a new save at the end of each turn. Elves and undead are safe.","cond":"Paralyzed"}]},
+          "Ghast": {"ac":13,"hp":36,"sv":[3,3,0,0,0,-1],"kind":"undead","resistant":["necrotic"],"immune":["poison"],"attacks":[{"name":"Bite","hit":3,"reach":5,"dmg":[2,8,3,"piercing"]},{"name":"Claws","hit":5,"reach":5,"dmg":[2,6,3,"slashing"],"note":"{t} must make a DC 10 Constitution save or be paralyzed for up to 1 minute, with a new save at the end of each turn. Undead are safe.","cond":"Paralyzed"}]},
+          "Wight": {"ac":14,"hp":45,"sv":[2,2,3,0,1,2],"kind":"undead","resistant":["necrotic","nonmagical-unsilvered"],"immune":["poison"],"multi":[[["Longsword","Longsword (Two Hands)","Life Drain"],["Longsword","Longsword (Two Hands)"]],[["Longbow"],["Longbow"]]],"attacks":[{"name":"Life Drain","hit":4,"reach":5,"dmg":[1,6,2,"necrotic"],"note":"{t} must make a DC 13 Constitution save. If it fails, {t}’s maximum hit points drop by this damage until a long rest; at 0 {t} dies."},{"name":"Longsword","hit":4,"reach":5,"dmg":[1,8,2,"slashing"]},{"name":"Longsword (Two Hands)","hit":4,"reach":5,"dmg":[1,10,2,"slashing"]},{"name":"Longbow","hit":4,"range":[150,600],"dmg":[1,8,2,"piercing"]}]},
+          "Wraith": {"ac":13,"hp":67,"sv":[-2,3,3,1,2,2],"kind":"undead","resistant":["acid","cold","fire","lightning","thunder","nonmagical-unsilvered"],"immune":["necrotic","poison"],"attacks":[{"name":"Life Drain","hit":6,"reach":5,"dmg":[4,8,3,"necrotic"],"note":"{t} must make a DC 14 Constitution save. If it fails, {t}’s maximum hit points drop by this damage until a long rest; at 0 {t} dies."}],"other":["Create Specter"]},
+          "Specter": {"ac":12,"hp":22,"sv":[-5,2,0,0,0,0],"kind":"undead","resistant":["acid","cold","fire","lightning","thunder","nonmagical"],"immune":["necrotic","poison"],"attacks":[{"name":"Life Drain","hit":4,"reach":5,"spell":1,"dmg":[3,6,0,"necrotic"],"note":"{t} must make a DC 10 Constitution save. If it fails, {t}’s maximum hit points drop by this damage until a long rest; at 0 {t} dies."}]},
+          "Shadow": {"ac":12,"hp":16,"sv":[-2,2,1,-2,0,-1],"kind":"undead","resistant":["acid","cold","fire","lightning","thunder","nonmagical"],"immune":["necrotic","poison"],"vulnerable":["radiant"],"attacks":[{"name":"Strength Drain","hit":4,"reach":5,"dmg":[2,6,2,"necrotic"],"note":"{t} loses 1d4 Strength until the next rest. At 0 Strength, {t} dies."}]},
+          "Ghost": {"ac":11,"hp":45,"sv":[-2,1,0,0,1,3],"kind":"undead","resistant":["acid","fire","lightning","thunder","nonmagical"],"immune":["cold","necrotic","poison"],"attacks":[{"name":"Withering Touch","hit":5,"reach":5,"dmg":[4,6,3,"necrotic"]}],"other":["Etherealness","Horrifying Visage","Possession"]},
+          "Vampire Spawn": {"ac":15,"hp":82,"sv":[3,6,3,0,3,1],"kind":"undead","resistant":["necrotic","nonmagical"],"multi":[[["Claws","Bite"],["Claws"]]],"attacks":[{"name":"Claws","hit":6,"reach":5,"dmg":[2,4,3,"slashing"],"note":"Instead of the damage, the claws can grapple {t} (escape DC 13).","cond":"Grappled"},{"name":"Bite","hit":6,"reach":5,"dmg":[1,6,3,"piercing"],"dmg2":[2,6,0,"necrotic"],"note":"Only on someone willing, grappled, restrained or incapacitated. {t}’s maximum hit points drop by the necrotic damage until a long rest, and the vampire heals as much."}]},
+          "Vampire": {"ac":16,"hp":144,"sv":[4,9,4,3,7,9],"kind":"undead","resistant":["necrotic","nonmagical"],"multi":[[["Unarmed Strike","Bite"],["Unarmed Strike"]]],"attacks":[{"name":"Unarmed Strike","hit":9,"reach":5,"dmg":[1,8,4,"bludgeoning"],"note":"Instead of the damage, the strike can grapple {t} (escape DC 18).","cond":"Grappled"},{"name":"Bite","hit":9,"reach":5,"dmg":[1,6,4,"piercing"],"dmg2":[3,6,0,"necrotic"],"note":"Only on someone willing, grappled, restrained or incapacitated. {t}’s maximum hit points drop by the necrotic damage until a long rest, and the vampire heals as much."}],"other":["Charm","Children of the Night (1/Day)"]},
+          "Lich": {"ac":17,"hp":135,"sv":[0,3,10,12,9,3],"kind":"undead","resistant":["cold","lightning","necrotic"],"immune":["poison","nonmagical"],"attacks":[{"name":"Paralyzing Touch","hit":12,"reach":5,"spell":1,"dmg":[3,6,0,"cold"],"note":"{t} must make a DC 18 Constitution save or be paralyzed for up to 1 minute, with a new save at the end of each turn.","cond":"Paralyzed"}],"other":["Spellcasting"]},
+          "Orc": {"ac":13,"hp":15,"sv":[3,1,3,-2,0,0],"attacks":[{"name":"Greataxe","hit":5,"reach":5,"dmg":[1,12,3,"slashing"]},{"name":"Javelin","hit":5,"reach":5,"range":[30,120],"dmg":[1,6,3,"piercing"]}]},
+          "Ogre": {"ac":11,"hp":59,"sv":[4,-1,3,-3,-2,-2],"attacks":[{"name":"Greatclub","hit":6,"reach":5,"dmg":[2,8,4,"bludgeoning"]},{"name":"Javelin","hit":6,"reach":5,"range":[30,120],"dmg":[2,6,4,"piercing"]}]},
+          "Troll": {"ac":15,"hp":84,"sv":[4,1,5,-2,-1,-2],"multi":[[["Bite"],["Claw"],["Claw"]]],"attacks":[{"name":"Bite","hit":7,"reach":5,"dmg":[1,6,4,"piercing"]},{"name":"Claw","hit":7,"reach":5,"dmg":[2,6,4,"slashing"]}]},
+          "Hill Giant": {"ac":13,"hp":105,"sv":[5,-1,4,-3,-1,-2],"multi":[[["Greatclub"],["Greatclub"]]],"attacks":[{"name":"Greatclub","hit":8,"reach":10,"dmg":[3,8,5,"bludgeoning"]},{"name":"Rock","hit":8,"range":[60,240],"dmg":[3,10,5,"bludgeoning"]}]},
+          "Fire Giant": {"ac":18,"hp":162,"sv":[7,3,10,0,2,5],"immune":["fire"],"multi":[[["Greatsword"],["Greatsword"]]],"attacks":[{"name":"Greatsword","hit":11,"reach":10,"dmg":[6,6,7,"slashing"]},{"name":"Rock","hit":11,"range":[60,240],"dmg":[4,10,7,"bludgeoning"]}]},
+          "Frost Giant": {"ac":15,"hp":138,"sv":[6,-1,8,-1,3,4],"immune":["cold"],"multi":[[["Greataxe"],["Greataxe"]]],"attacks":[{"name":"Greataxe","hit":9,"reach":10,"dmg":[3,12,6,"slashing"]},{"name":"Rock","hit":9,"range":[60,240],"dmg":[4,10,6,"bludgeoning"]}]},
+          "Bandit Captain": {"ac":15,"hp":65,"sv":[4,5,2,2,2,2],"multi":[[["Scimitar"],["Scimitar"],["Dagger"]],[["Dagger"],["Dagger"]]],"attacks":[{"name":"Scimitar","hit":5,"reach":5,"dmg":[1,6,3,"slashing"]},{"name":"Dagger","hit":5,"reach":5,"range":[20,60],"dmg":[1,4,3,"piercing"]}]},
+          "Bandit": {"ac":12,"hp":11,"sv":[0,1,1,0,0,0],"attacks":[{"name":"Scimitar","hit":3,"reach":5,"dmg":[1,6,1,"slashing"]},{"name":"Light Crossbow","hit":3,"range":[80,320],"dmg":[1,8,1,"piercing"]}]},
+          "Cult Fanatic": {"ac":13,"hp":33,"sv":[0,2,1,0,1,2],"multi":[[["Dagger"],["Dagger"]]],"attacks":[{"name":"Dagger","hit":4,"reach":5,"range":[20,60],"dmg":[1,4,2,"piercing"]}],"other":["Spellcasting"]},
+          "Cultist": {"ac":12,"hp":9,"sv":[0,1,0,0,0,0],"attacks":[{"name":"Scimitar","hit":3,"reach":5,"dmg":[1,6,1,"slashing"]}]},
+          "Guard": {"ac":16,"hp":11,"sv":[1,1,1,0,0,0],"attacks":[{"name":"Spear","hit":3,"reach":5,"range":[20,60],"dmg":[1,6,1,"piercing"]},{"name":"Spear (Two Hands)","hit":3,"reach":5,"dmg":[1,8,1,"piercing"]}]},
+          "Knight": {"ac":18,"hp":52,"sv":[3,0,4,0,2,2],"multi":[[["Greatsword"],["Greatsword"]]],"attacks":[{"name":"Greatsword","hit":5,"reach":5,"dmg":[2,6,3,"slashing"]},{"name":"Heavy Crossbow","hit":2,"range":[100,400],"dmg":[1,10,0,"piercing"]}],"other":["Leadership (Recharges after a Short or Long Rest)"]},
+          "Archmage": {"ac":12,"hp":99,"sv":[0,2,1,9,6,3],"resistant":["spell","nonmagical"],"attacks":[{"name":"Dagger","hit":6,"reach":5,"range":[20,60],"dmg":[1,4,2,"piercing"]}],"other":["Spellcasting"]},
+          "Mage": {"ac":12,"hp":40,"sv":[-1,2,0,6,4,0],"attacks":[{"name":"Dagger","hit":5,"reach":5,"range":[20,60],"dmg":[1,4,2,"piercing"]}],"other":["Spellcasting"]},
+          "Assassin": {"ac":15,"hp":78,"sv":[0,6,2,4,0,0],"resistant":["poison"],"multi":[[["Shortsword"],["Shortsword"]]],"attacks":[{"name":"Shortsword","hit":6,"reach":5,"dmg":[1,6,3,"piercing"],"note":"{t} must make a DC 15 Constitution save: 7d6 poison damage, or half of it if the save works."},{"name":"Light Crossbow","hit":6,"range":[80,320],"dmg":[1,8,3,"piercing"],"note":"{t} must make a DC 15 Constitution save: 7d6 poison damage, or half of it if the save works."}]},
+          "Dire Wolf": {"ac":14,"hp":37,"sv":[3,2,2,-4,1,-2],"attacks":[{"name":"Bite","hit":5,"reach":5,"dmg":[2,6,3,"piercing"],"note":"{t} must make a DC 13 Strength save or fall prone.","cond":"Prone"}]},
+          "Wolf": {"ac":13,"hp":11,"sv":[1,2,1,-4,1,-2],"attacks":[{"name":"Bite","hit":4,"reach":5,"dmg":[2,4,2,"piercing"],"note":"{t} must make a DC 11 Strength save or fall prone.","cond":"Prone"}]},
+          "Giant Spider": {"ac":14,"hp":26,"sv":[2,3,1,-4,0,-3],"attacks":[{"name":"Bite","hit":5,"reach":5,"dmg":[1,8,3,"piercing"],"note":"{t} must make a DC 11 Constitution save: 2d8 poison damage, or half of it if the save works. If the poison brings {t} to 0, {t} is stable, but poisoned and paralyzed for 1 hour."},{"name":"Web","hit":5,"range":[30,60],"note":"{t} is restrained by the web. An action and a DC 12 Strength check break it. The spider can do this again after a 5 or 6 on a d6 at the start of its turn.","cond":"Restrained"}]},
+          "Giant Rat": {"ac":12,"hp":7,"sv":[-2,2,0,-4,0,-3],"attacks":[{"name":"Bite","hit":4,"reach":5,"dmg":[1,4,2,"piercing"]}]},
+          "Owlbear": {"ac":13,"hp":59,"sv":[5,1,3,-4,1,-2],"multi":[[["Beak"],["Claws"]]],"attacks":[{"name":"Beak","hit":7,"reach":5,"dmg":[1,10,5,"piercing"]},{"name":"Claws","hit":7,"reach":5,"dmg":[2,8,5,"slashing"]}]},
+          "Mimic": {"ac":12,"hp":58,"sv":[3,1,2,-3,1,-1],"immune":["acid"],"attacks":[{"name":"Pseudopod","hit":5,"reach":5,"dmg":[1,8,3,"bludgeoning"],"note":"If the mimic looks like an object, {t} sticks to it: grappled, escape DC 13.","cond":"Grappled"},{"name":"Bite","hit":5,"reach":5,"dmg":[1,8,3,"piercing"],"dmg2":[1,8,0,"acid"]}]},
+          "Gelatinous Cube": {"ac":6,"hp":84,"sv":[2,-4,5,-5,-2,-5],"attacks":[{"name":"Pseudopod","hit":4,"reach":5,"dmg":[3,6,0,"acid"]}],"other":["Engulf"]},
+          "Gargoyle": {"ac":15,"hp":52,"sv":[2,0,3,-2,0,-2],"resistant":["nonmagical-not-adamantine"],"immune":["poison"],"multi":[[["Bite"],["Claws"]]],"attacks":[{"name":"Bite","hit":4,"reach":5,"dmg":[1,6,2,"piercing"]},{"name":"Claws","hit":4,"reach":5,"dmg":[1,6,2,"slashing"]}]},
+          "Basilisk": {"ac":15,"hp":52,"sv":[3,-1,2,-4,-1,-2],"attacks":[{"name":"Bite","hit":5,"reach":5,"dmg":[2,6,3,"piercing"],"dmg2":[2,6,0,"poison"]}]},
+          "Minotaur": {"ac":14,"hp":76,"sv":[4,0,3,-2,3,-1],"attacks":[{"name":"Greataxe","hit":6,"reach":5,"dmg":[2,12,4,"slashing"]},{"name":"Gore","hit":6,"reach":5,"dmg":[2,8,4,"piercing"]}]},
+          "Imp": {"ac":13,"hp":10,"sv":[-2,3,1,0,1,2],"kind":"fiend","resistant":["cold","nonmagical-unsilvered"],"immune":["fire","poison"],"attacks":[{"name":"Sting","hit":5,"reach":5,"dmg":[1,4,3,"piercing"],"note":"{t} must make a DC 11 Constitution save: 3d6 poison damage, or half of it if the save works."}],"other":["Invisibility"]},
+          "Animated Armor": {"ac":18,"hp":33,"sv":[2,0,1,-5,-4,-5],"immune":["poison","psychic"],"multi":[[["Slam"],["Slam"]]],"attacks":[{"name":"Slam","hit":4,"reach":5,"dmg":[1,6,2,"bludgeoning"]}]},
+          "Flying Sword": {"ac":17,"hp":17,"sv":[1,4,0,-5,-3,-5],"immune":["poison","psychic"],"attacks":[{"name":"Longsword","hit":3,"reach":5,"dmg":[1,8,1,"slashing"]}]},
+          "Rug of Smothering": {"ac":12,"hp":33,"sv":[3,2,0,-5,-4,-5],"immune":["poison","psychic"],"attacks":[{"name":"Smother","hit":5,"reach":5,"note":"Medium or smaller only. {t} is grappled (escape DC 13), restrained and blinded, can’t breathe, and takes 2d6 + 3 bludgeoning damage at the start of each turn.","cond":"Grappled"}]},
+          "Grick": {"ac":14,"hp":27,"sv":[2,2,0,-4,2,-3],"resistant":["nonmagical"],"multi":[[["Tentacles"],["!Beak"]]],"attacks":[{"name":"Tentacles","hit":4,"reach":5,"dmg":[2,6,2,"slashing"]},{"name":"Beak","hit":4,"reach":5,"dmg":[1,6,2,"piercing"]}]},
+          "Shambling Mound": {"ac":15,"hp":136,"sv":[4,-1,3,-3,0,-3],"resistant":["cold","fire"],"immune":["lightning"],"multi":[[["Slam"],["Slam"]]],"attacks":[{"name":"Slam","hit":7,"reach":5,"dmg":[2,8,4,"bludgeoning"],"note":"If both slams hit {t} and {t} is Medium or smaller, {t} is grappled (escape DC 14) and engulfed.","cond":"Grappled"}],"other":["Engulf"]},
+          "Swarm of Insects": {"ac":12,"hp":22,"sv":[-4,1,0,-5,-2,-5],"resistant":["bludgeoning","piercing","slashing"],"attacks":[{"name":"Bites","hit":3,"reach":0,"dmg":[4,4,0,"piercing"],"low":[2,4,0,"piercing"]}]},
+          "Swarm of Bats": {"ac":12,"hp":22,"sv":[-3,2,0,-4,1,-3],"resistant":["bludgeoning","piercing","slashing"],"attacks":[{"name":"Bites","hit":4,"reach":0,"dmg":[2,4,0,"piercing"],"low":[1,4,0,"piercing"]}]},
+          "Swarm of Spiders": {"ac":12,"hp":22,"sv":[-4,1,0,-5,-2,-5],"resistant":["bludgeoning","piercing","slashing"],"attacks":[{"name":"Bites","hit":3,"reach":0,"dmg":[4,4,0,"piercing"],"low":[2,4,0,"piercing"]}]},
+          "Swarm of Ravens": {"ac":12,"hp":24,"sv":[-2,2,-1,-4,1,-2],"resistant":["bludgeoning","piercing","slashing"],"attacks":[{"name":"Beaks","hit":4,"reach":5,"dmg":[2,6,0,"piercing"],"low":[1,6,0,"piercing"]}]},
+          "Swarm of Rats": {"ac":10,"hp":24,"sv":[-1,0,-1,-4,0,-4],"resistant":["bludgeoning","piercing","slashing"],"attacks":[{"name":"Bites","hit":2,"reach":0,"dmg":[2,6,0,"piercing"],"low":[1,6,0,"piercing"]}]},
+          "Werewolf": {"ac":11,"hp":58,"sv":[2,1,2,0,0,0],"immune":["nonmagical-unsilvered"],"multi":[[["Spear","Spear (Two Hands)"],["Spear","Spear (Two Hands)"]],[["Bite"],["Claws"]]],"attacks":[{"name":"Bite","hit":4,"reach":5,"dmg":[1,8,2,"piercing"],"note":"If {t} is a humanoid: a DC 12 Constitution save, or {t} catches the werewolf’s curse."},{"name":"Claws","hit":4,"reach":5,"dmg":[2,4,2,"slashing"]},{"name":"Spear","hit":4,"reach":5,"range":[20,60],"dmg":[1,6,2,"piercing"]},{"name":"Spear (Two Hands)","hit":4,"reach":5,"dmg":[1,8,2,"piercing"]}]},
+          "Commoner": {"ac":10,"hp":4,"sv":[0,0,0,0,0,0],"attacks":[{"name":"Club","hit":2,"reach":5,"dmg":[1,4,0,"bludgeoning"]}]}
+        },
+        // srd:end
+        TYPES: ["bludgeoning", "piercing", "slashing", "acid", "cold", "fire", "force", "lightning", "necrotic", "poison", "psychic", "radiant", "thunder"],
+        MADE: { "": "Ordinary", silver: "Silver", adamantine: "Adamantine", magic: "Magic" },
         SAVE_NAMES: { str: "Strength", dex: "Dexterity", con: "Constitution", int: "Intelligence", wis: "Wisdom", cha: "Charisma" },
 
         // The DM's page
+        memo: null,       // a reminder after a hit: { att, tgt, text, cond }
         res: {},          // token id -> { kind, slots: { level: left }, action, reaction, shield (each the id of the attack that used it), auto }
         turn: "",         // whose turn it was when last looked at
         cur: null,        // the attack being worked out
@@ -25728,18 +25791,62 @@
         /* ---- Numbers ---- */
         die(sides) { const a = new Uint32Array(1); crypto.getRandomValues(a); return 1 + Math.floor(a[0] / 4294967296 * sides); },
         isDm() { return State.viewMode === "dm"; },
+        // Whose numbers: by name, or what it was called before the DM renamed it
         kindOf(tok) {
-          const known = this.res[tok.id]?.kind;
-          if (known) return known;
-          const n = String(tok.name || "").toLowerCase().trim(), k = [n, n.replace(/\s+(\d+|[a-z])$/, "")].find(x => Object.hasOwn(this.PEOPLE, x));
-          return k || "";
+          const list = tok.type === "monster" ? this.MONSTERS : this.PEOPLE, plain = (x) => String(x || "").toLowerCase().trim();
+          this._names ||= new Map([this.PEOPLE, this.MONSTERS].map(l => [l, new Map(Object.keys(l).map(k => [plain(k), k]))]));
+          const names = this._names.get(list), n = plain(tok.name).replace(/(\s*\(copy\))+$/, "");
+          return names.get(n) || names.get(n.replace(/\s+(\d+|[a-z])$/, "")) || (tok.atk && Object.hasOwn(list, tok.atk.k) ? tok.atk.k : "");
         },
-        stat(tok) { return tok ? this.PEOPLE[this.kindOf(tok)] || null : null; },
+        born(tok) { const k = tok.type === "monster" && !tok.atk?.k ? this.kindOf(tok) : ""; if (k) tok.atk = { ...tok.atk, k }; },
+        // Built-in numbers, with what the DM typed for this one laid over them. null: nothing known at all
+        stat(tok) {
+          if (!tok) return null;
+          const k = this.kindOf(tok), base = this.MONSTERS[k] || this.PEOPLE[k] || null, own = tok.atk || {};
+          if (!base && !own.at && !("ac" in own)) return null;
+          const seen = new Set();
+          const attacks = (own.at || base?.attacks || []).map(a => {
+            let id = a.id || this.slug(a.name) || "attack";
+            for (let i = 2; seen.has(id); i++) id = `${this.slug(a.name) || "attack"}-${i}`;
+            seen.add(id);
+            return { ...a, id, weapon: a.weapon ?? !(a.save || (tok.type === "player" && base && this.PEOPLE[k])) };
+          });
+          return { ...base, saves: base?.saves || (base?.sv ? Object.fromEntries(Object.keys(this.SAVE_NAMES).map((q, i) => [q, base.sv[i]])) : null), ac: "ac" in own ? own.ac : base ? base.ac : null, attacks };
+        },
+        slug(x) { return String(x || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); },
+        // Typed numbers from a file or a copy: only what can be used is kept
+        field(o) {
+          if (!o || typeof o !== "object") return {};
+          const out = {}, int = (v, lo, hi) => (v === null || v === "" || v === undefined || !Number.isFinite(Number(v)) ? null : Math.max(lo, Math.min(hi, Math.round(Number(v)))));
+          const dmg = (d) => (Array.isArray(d) && this.TYPES.includes(d[3]) && [d[0], d[1], d[2]].every(Number.isInteger) && d[0] >= 0 && d[0] <= 40 && [0, 2, 3, 4, 6, 8, 10, 12, 20, 100].includes(d[1]) && Math.abs(d[2]) <= 99 ? d.slice(0, 4) : null);
+          if (typeof o.k === "string" && (Object.hasOwn(this.MONSTERS, o.k) || Object.hasOwn(this.PEOPLE, o.k))) out.k = o.k;
+          if ("ac" in o) out.ac = int(o.ac, 0, 40);
+          if (Array.isArray(o.at)) out.at = o.at.filter(a => a && typeof a === "object").slice(0, 20).map(a => {
+            const x = { name: String(a.name ?? "").slice(0, 40), hit: int(a.hit, -10, 30), dmg: dmg(a.dmg) }, reach = int(a.reach, 0, 1000), rg = Array.isArray(a.range) ? a.range.map(v => int(v, 1, 9999)) : [];
+            if (reach !== null) x.reach = reach;
+            if (rg.length === 2 && rg[0] && rg[1]) x.range = [rg[0], Math.max(...rg)];
+            for (const k of ["dmg2", "low"]) if (dmg(a[k])) x[k] = dmg(a[k]);
+            if (["silver", "adamantine", "magic"].includes(a.made)) x.made = a.made;
+            if (a.spell) x.spell = 1;
+            if (typeof a.weapon === "boolean") x.weapon = a.weapon;
+            if (Object.hasOwn(this.SAVE_NAMES, a.save) && int(a.dc, 1, 40)) { x.save = a.save; x.dc = int(a.dc, 1, 40); }
+            if (typeof a.note === "string") x.note = a.note.slice(0, 390);
+            if (TokenManager.STATUS_LIST.includes(a.cond)) x.cond = a.cond;
+            if (a.bare === 1 || (a.note && !a.dmg)) x.bare = 1;   // a hit without damage, like a web
+            return x;
+          });
+          return Object.keys(out).length ? { atk: out } : {};
+        },
+        // What an attack still needs before it can be used
+        lacks(a) {
+          return [!a.name && "a name", !a.save && !Number.isFinite(a.hit) && "To Hit", !a.dmg && !a.note && "damage", a.reach === undefined && !a.range && "a reach or a range"].filter(Boolean).join(", ");
+        },
         of(tok) { return (this.res[tok.id] ||= { kind: this.kindOf(tok), slots: { ...(this.stat(tok)?.slots || {}) }, action: "", reaction: "", shield: "", auto: false }); },
-        ac(tok) { return this.stat(tok).ac + (this.of(tok).shield ? 5 : 0); },
+        ac(tok) { const n = this.stat(tok)?.ac ?? null; return n === null ? null : n + (this.of(tok).shield ? 5 : 0); },   // null: the DM is asked
         plus(n) { return n < 0 ? `− ${-n}` : `+ ${n}`; },
         signed(n) { return n < 0 ? `−${-n}` : `+${n}`; },
-        dice([n, d, b]) { return `${n}d${d}${b ? " " + this.plus(b) : ""}`; },
+        dice([n, d, b]) { return n ? `${n}d${d}${b ? " " + this.plus(b) : ""}` : String(b); },
+        hurts(a) { return [a.dmg, a.dmg2].filter(Boolean).map(d => `${this.dice(d)} ${d[3]}`).join(" + "); },
         slotName(l) { return `${l}${["st", "nd", "rd"][l - 1] || "th"}-level`; },
         lowSlot(tok) { return Number(Object.keys(this.of(tok).slots).sort((a, b) => a - b).find(l => this.of(tok).slots[l] > 0)) || 0; },
         // Feet between the nearest squares of two people, counted as the ruler does (5/10/5)
@@ -25765,7 +25872,10 @@
           if (!att || !tgt || att.id === tgt.id) return { no: "They aren’t on this map any more." };
           if (att.hp <= 0) return { no: `${att.name} is down.` };
           if (tgt.hp <= 0) return { no: `${tgt.name} is down already.` };
+          const lacks = this.lacks(atk);
+          if (lacks) return { no: `Still missing: ${lacks}` };
           const ft = this.feet(att, tgt), max = Math.max(atk.reach || 0, atk.range ? atk.range[1] : 0);
+          if (ft > max && !max) return { no: "Only at someone in the same square" };
           if (ft > max) return { no: `Out of range: ${ft} feet away, it reaches ${max}` };
           const dis = [];
           if (!atk.save && atk.range && !(atk.reach >= ft)) {
@@ -25775,11 +25885,12 @@
           const ask = !this.sees(att, tgt) ? `${att.name} can’t see ${tgt.name}` : act === "turn" ? `It isn’t ${att.name}’s turn` : act === "used" ? "**Action** used until the next turn" : "";
           return { ask, dis };
         },
+        isMine(tok) { return !this.connFor(tok); },   // the DM's own card also shows what isn't finished
         // What a hero's own Player may know about them
         sheet(tok) {
           const s = this.stat(tok), r = this.of(tok);
           return { id: tok.id, act: this.actState(tok), reaction: !r.reaction, shield: Boolean(r.shield), slots: Object.entries(s.slots || {}).map(([l, max]) => [Number(l), r.slots[l] || 0, max]),
-            attacks: s.attacks.map(({ id, name, hit, save, dc, reach, range, dmg }) => ({ id, name, hit, save, dc, reach, range, dmg })) };
+            attacks: s.attacks.filter(a => this.isMine(tok) || !this.lacks(a)).map(({ id, name, hit, save, dc, reach, range, dmg, dmg2 }) => ({ id, name, hit, save, dc, reach, range, dmg, dmg2 })) };
         },
 
         /* ---- Turns: Action and Reaction count only while a fight runs, and come back when that one's turn starts ---- */
@@ -25794,6 +25905,7 @@
           const list = InitiativeTracker.entries, now = list[InitiativeTracker.activeIndex], key = list.length ? `${InitiativeTracker.round}:${now ? now.id : ""}` : "";
           if (key === this.turn) return;
           const fresh = !this.turn || !key;
+          if (this.turn && this.pick?.used) this.pick = null;   // the next turn ends a Multiattack
           this.turn = key;
           for (const t of State.tokens) if (this.res[t.id] && (fresh || (now && now.tokenId === t.id))) Object.assign(this.res[t.id], { action: "", reaction: "", shield: "" });
           this.save();
@@ -25824,12 +25936,12 @@
         next() {
           while (!this.cur && this.queue.length) {
             const q = this.queue.shift(), att = this.tok(q.att), tgt = this.tok(q.tgt), atk = this.stat(att)?.attacks.find(a => a.id === q.atk);
-            const c = !atk || !this.stat(tgt) || q.scene !== SceneManager.activeSceneId ? { no: tgt && !this.stat(tgt) ? `There are no numbers for ${tgt.name} in this test.` : "They aren’t on this map any more." } : this.check(att, tgt, atk, this.actState(att));
+            const c = !atk || q.scene !== SceneManager.activeSceneId ? { no: "They aren’t on this map any more." } : this.check(att, tgt, atk, q.used ? "" : this.actState(att));
             const why = c.no || (!q.force && c.ask);
             if (why) { this.tell(q, { title: "That Doesn’t Work", body: why }); continue; }
             const up = q.mode === "adv", down = q.mode === "dis" || c.dis.length > 0;
             this.cur = { ...q, atk, roll: up === down ? "" : up ? "advantage" : "disadvantage", why: c.dis, step: "", who: null, asked: false, smite: 0, shield: false, crit: false };
-            this._change = false; this._answering = "";
+            this._change = false; this._answering = ""; this.memo = null;
             this.begin();
           }
           this.push();
@@ -25848,37 +25960,62 @@
           c.total = c.d.nat + c.atk.hit;
           c.ac = this.ac(tgt);
           c.crit = c.d.nat === 20;
-          if (c.d.nat === 1 || (!c.crit && c.total < c.ac)) return this.finish("miss");
+          if (c.d.nat === 1) return this.finish("miss");
+          if (c.ac === null && !c.crit) return this.ask("hit", null);   // nobody typed an Armor Class
+          if (!c.crit && c.total < c.ac) return this.finish("miss");
           // Shield is offered only when it turns this hit into a miss
           const r = this.of(tgt);
-          if (this.stat(tgt).shield && !c.crit && !r.shield && c.total < c.ac + 5 && this.lowSlot(tgt) && !r.reaction) return this.ask("shield", c.tgt);
+          if (this.stat(tgt)?.shield && !c.crit && !r.shield && c.total < c.ac + 5 && this.lowSlot(tgt) && !r.reaction) return this.ask("shield", c.tgt);
           this.afterHit();
         },
         afterHit() {
           const c = this.cur, att = this.tok(c.att), melee = c.atk.weapon && c.atk.reach >= this.feet(att, this.tok(c.tgt));
-          if (this.stat(att).smite && melee && this.lowSlot(att)) return this.ask("smite", c.att);
+          if (this.stat(att).smite && c.atk.weapon && melee && this.lowSlot(att)) return this.ask("smite", c.att);
           this.rollDamage();
         },
         rollSave() {
           const c = this.cur, tgt = this.tok(c.tgt);
           c.d = this.d20("");
-          c.bonus = this.stat(tgt).saves[c.atk.save];
+          c.bonus = this.stat(tgt)?.saves?.[c.atk.save] ?? null;
+          if (c.bonus === null) return this.ask("save", null);
           c.total = c.d.nat + c.bonus;
           if (c.total >= c.atk.dc) return this.finish("saved");
           this.rollDamage();
         },
         rollDamage() {
-          const c = this.cur, tgt = this.tok(c.tgt), s = this.stat(tgt), parts = [c.atk.dmg];
-          if (c.smite) parts.push([Math.min(5, 1 + c.smite) + (["undead", "fiend"].includes(s.kind) ? 1 : 0), 8, 0, "radiant"]);
-          c.parts = parts.map(([n, d, b, type]) => {
-            const count = n * (c.crit ? 2 : 1), rolls = Array.from({ length: count }, () => this.die(d)), raw = rolls.reduce((x, y) => x + y, b);
-            const has = (k) => (s[k] || []).includes(type), note = has("immune") ? "immune" : has("resistant") ? "resistant, half" : has("vulnerable") ? "vulnerable, double" : "";
-            return { dice: this.dice([count, d, b]), type, rolls, bonus: b, raw, note, final: has("immune") ? 0 : has("resistant") ? Math.floor(raw / 2) : has("vulnerable") ? raw * 2 : raw };
+          const c = this.cur, att = this.tok(c.att), tgt = this.tok(c.tgt), s = this.stat(tgt) || {};
+          // A swarm does less once half of it is gone
+          const parts = [c.atk.low && att.hp <= att.maxHp / 2 ? c.atk.low : c.atk.dmg, c.atk.dmg2].filter(Boolean);
+          if (c.smite) parts.push([Math.min(5, 1 + c.smite) + (["undead", "fiend"].includes(s.kind) ? 1 : 0), 8, 0, "radiant", "Divine Smite"]);
+          c.parts = parts.map(([n, d, b, type, by]) => {
+            const count = n * (c.crit ? 2 : 1), rolls = Array.from({ length: count }, () => this.die(d)), raw = Math.max(0, rolls.reduce((x, y) => x + y, b));
+            const has = (k) => (s[k] || []).some(x => this.covers(x, type, by ? {} : c.atk)), note = has("immune") ? "immune" : has("resistant") ? "resistant, half" : has("vulnerable") ? "vulnerable, double" : "";
+            return { dice: this.dice([count, d, b]), type, by: by || "", rolls, bonus: b, raw, note, final: has("immune") ? 0 : has("resistant") ? Math.floor(raw / 2) : has("vulnerable") ? raw * 2 : raw };
           });
           c.damage = c.parts.reduce((x, p) => x + p.final, 0);
+          if (!c.parts.length) return this.finish("hit");   // a web: nothing to decide
           if (tgt.type === "player") return this.connFor(tgt) ? this.ask("take", c.tgt) : this.ask("dm", null);
           if (this.of(tgt).auto) return this.finish("hit");
           this.ask("dm", null);
+        },
+        // Does this resistance cover this damage? "nonmagical" means bludgeoning, piercing and slashing from ordinary weapons
+        covers(x, type, atk) {
+          if (x === type) return true;
+          if (x === "spell") return Boolean(atk.save || atk.spell || atk.weapon === false);
+          if (!x.startsWith("nonmagical") || !["bludgeoning", "piercing", "slashing"].includes(type) || atk.spell || atk.weapon === false || atk.made === "magic") return false;
+          return !(x === "nonmagical-unsilvered" && atk.made === "silver") && !(x === "nonmagical-not-adamantine" && atk.made === "adamantine");
+        },
+        // Multiattack: which attacks can still follow these. A way is a list of attacks; "!" needs the one before to have hit
+        after(ways, used, hit) {
+          const out = new Map();
+          for (const way of ways || []) {
+            const fit = (left, i) => {
+              if (i === used.length) { left.forEach(k => way[k].forEach(n => { if (!n.startsWith("!") || (hit && k === used.length)) out.set(n.replace("!", ""), Math.max(out.get(n) || 0, way.length)); })); return; }
+              left.forEach(k => { if (way[k].some(n => n.replace("!", "") === used[i] && (!n.startsWith("!") || k === i))) fit(left.filter(q => q !== k), i + 1); });
+            };
+            fit(way.map((_, k) => k), 0);
+          }
+          return { names: [...out.keys()], of: Math.max(0, ...out.values()) };
         },
         ask(step, who) { Object.assign(this.cur, { step, who, asked: true }); this._change = false; this._answering = ""; this.push(); },
 
@@ -25886,7 +26023,7 @@
         answer(id, step, a, conn = null) {
           const c = this.cur;
           if (!c || c.id !== id || c.step !== step || !this.still()) return;
-          if (conn && (step === "dm" || !c.who || this.connFor(this.tok(c.who)) !== conn)) return;
+          if (conn && (!c.who || this.connFor(this.tok(c.who)) !== conn)) return;
           const tgt = this.tok(c.tgt);
           if (step === "smite") {
             const l = Number(String(a).split(":")[1]) || 0;
@@ -25898,6 +26035,10 @@
           } else if (step === "roll") { if (a === "roll") this.rollSave();
           } else if (step === "take") {
             if (a === "take") this.finish("hit"); else if (a === "ask") this.ask("dm", null);
+          } else if (step === "hit" && !conn) {
+            if (a === "yes") this.afterHit(); else if (a === "no") this.finish("miss");
+          } else if (step === "save" && !conn) {
+            if (a === "yes") this.finish("saved"); else if (a === "no") this.rollDamage();
           } else if (step === "dm" && !conn) {
             const n = String(a).match(/^change:(\d{1,3})$/);
             if (a === "nohit") { c.smite = 0; c.cancelled = true; this.finish(c.atk.save ? "saved" : "miss"); }
@@ -25923,7 +26064,7 @@
         finish(how) {
           const c = this.cur, att = this.tok(c.att), tgt = this.tok(c.tgt), mine = this.of(att), theirs = this.of(tgt), hit = how === "hit";
           const undo = { id: c.id, scene: c.scene, att: c.att, tgt: c.tgt, name: tgt.name, hp: 0, slots: [], action: false, unseen: !this.partySees(att) };
-          if (this.inFight(att)) { mine.action = c.id; undo.action = true; }
+          if (this.inFight(att) && !mine.action) { mine.action = c.id; undo.action = true; }
           if (c.smite && hit) { mine.slots[c.smite]--; undo.slots.push([c.att, c.smite]); }
           if (c.shield) {
             const l = this.lowSlot(tgt);
@@ -25941,7 +26082,7 @@
           this.cur = null;
           const changed = undo.hp || undo.action || undo.slots.length;
           const id = HpUndo.newId();
-                    const said = how === "saved" ? `${tgt.name} saved against ${c.atk.name}` : hit ? `${att.name}: ${c.damage || "no"} damage to ${tgt.name}` : `${att.name} missed ${tgt.name}`;
+                    const said = how === "saved" ? `${tgt.name} saved against ${c.atk.name}` : hit && !c.parts.length ? `${att.name} hit ${tgt.name}` : hit ? `${att.name}: ${c.damage || "no"} damage to ${tgt.name}` : `${att.name} missed ${tgt.name}`;
           if (changed) { UndoManager.push(said, () => this.undo(undo, said, !seen), { id, by: "dm", kind: "hp" }); HpUndo._open = null; }
           HpUndo.show(id, said, Boolean(changed), false);
           this.save();
@@ -25954,13 +26095,25 @@
           // Everyone at the table: the TV and the room. Someone Players can't see is never in it.
           if (seen && SceneManager.isViewingLiveScene()) SyncManager.postEnvelope({ type: "atk-told", story: told });
           this.show(mine2);
+          // For the DM alone: what the app doesn't work out
+          if (hit && c.atk.note) {
+            const text = c.atk.note.replaceAll("{t}", tgt.name);
+            this.memo = { tgt: tgt.id, att: att.id, text, cond: c.atk.cond && !tgt.statuses.includes(c.atk.cond) ? c.atk.cond : "" };
+            TableChat.logEvent(`Don’t forget: ${text}`, { category: "status", secret: true });
+          }
+          // Multiattack: what is left of it, at the same one
+          const used = [...(c.used || []), c.atk.name], left = this.after(this.stat(att)?.multi, used, hit);
+          if (left.names.length && !c.link && !this.pick && !this.queue.length && att.hp > 0) this.pick = { att: att.id, tgt: tgt.hp > 0 ? tgt.id : "", mode: "", force: false, used, names: left.names, of: left.of };
           this.next();
+          // A card that stays open has the Undo in it, so its message doesn't lie over it
+          this._undoId = changed ? id : "";
+          if (this.pick?.used || this.memo) { this.render(); HpUndo.hide(id); }
           HpUndo.place();   // the card has gone or changed
         },
         // One step takes all of it back; what came after stays
         undo(u, text, secret) {
           for (const k of ["action", "reaction", "shield"]) for (const id of [u.att, u.tgt]) if (this.res[id] && this.res[id][k] === u.id) this.res[id][k] = "";
-          for (const [id, l] of u.slots) { const r = this.res[id]; if (r) r.slots[l] = Math.min(this.PEOPLE[r.kind]?.slots?.[l] || 0, (r.slots[l] || 0) + 1); }
+          for (const [id, l] of u.slots) { const r = this.res[id]; if (r) r.slots[l] = Math.min((this.PEOPLE[r.kind] || {}).slots?.[l] || 0, (r.slots[l] || 0) + 1); }
           const f = HpUndo.find(u.tgt, u.scene);
           if (f && u.hp) f.tok.hp = Math.min(f.tok.maxHp, f.tok.hp + u.hp);
           TableChat.logEvent(`Taken back: ${text}`, { category: "status", secret, playerText: u.unseen ? "Taken back: an attack by someone unseen" : null });
@@ -25979,19 +26132,20 @@
         // For Players (dm false): no Armor Class, no roll of a monster, no name of someone unseen, no sign that the DM stepped in
         story(how, c, att, tgt, dm) {
           const a = dm || this.partySees(att) ? att.name : "Someone unseen", t = tgt.name, hit = how === "hit", k = c.atk;
-          const first = k.weapon ? `${a} attacks ${t} with ${/^[aeiou]/i.test(k.name) ? "an" : "a"} ${k.name}.` : `${a} casts ${k.name} ${k.save ? "on" : "at"} ${t}.`;
-          const roll = !c.cancelled && (dm || (k.save ? tgt : att).type === "player") ? `${c.d.nat} ${this.plus(k.save ? c.bonus : k.hit)} = ${c.total}${c.roll ? ` with ${c.roll}` : ""}` : "";
+          const first = k.weapon ? `${a} attacks ${t} with ${/[^s]s$/i.test(k.name) ? "" : /^[aeiou]/i.test(k.name) ? "an " : "a "}${k.name}.` : `${a} casts ${k.name} ${k.save ? "on" : "at"} ${t}.`;
+          const roll = !c.cancelled && (dm || (k.save ? tgt : att).type === "player") ? k.save && c.bonus === null ? "" : `${c.d.nat} ${this.plus(k.save ? c.bonus : k.hit)} = ${c.total}${c.roll ? ` with ${c.roll}` : ""}` : "";
           const big = c.shield ? "Shield!" : k.save ? (hit ? `${t} fails the save!` : `${t} saves!`) : !hit ? "Miss!" : c.crit ? "Critical Hit!" : "Hit!";
           let lines = c.shield ? ["The attack misses."] : how === "saved" ? ["No damage."] : [];
           if (hit) {
             const sum = (p) => { const terms = [...p.rolls, ...(p.bonus ? [p.bonus] : [])]; return terms.length > 1 ? ` (${terms.join(" + ")})` : ""; };
-            const last = `${t} takes **${c.damage}** damage.`, [one] = c.parts, many = c.parts.length > 1;
-            if (c.changed) lines = [last];
+            const last = `${t} takes **${c.damage}** damage.`, [one] = c.parts, many = c.parts.length > 1, named = c.parts.some(p => p.by);
+            if (!one) lines = [];
+            else if (c.changed) lines = [last];
             else if (!many && !one.note) lines = [`${t} takes ${one.dice} = **${one.raw}** ${one.type} damage${sum(one)}.`];
-            else lines = [...c.parts.map((p, i) => `${many ? `${i ? "Divine Smite" : k.name}: ` : ""}${p.dice} = ${p.raw} ${p.type}${sum(p)}.${!p.note ? "" : p.note === "immune" ? ` It does nothing to ${t}.` : ` It hurts ${t} ${p.final < p.raw ? "less" : "more"} than usual: ${p.final}.`}`), last];
+            else lines = [...c.parts.map((p) => `${named ? `${p.by || k.name}: ` : ""}${p.dice} = ${p.raw} ${p.type}${sum(p)}.${!p.note ? "" : p.note === "immune" ? ` It does nothing to ${t}.` : ` It hurts ${t} ${p.final < p.raw ? "less" : "more"} than usual: ${p.final}.`}`), last];
             if (tgt.hp <= 0) lines.push(`${t} goes down.`);
           }
-          return { kind: hit ? "hit" : "miss", first, roll, big, lines, tgt: tgt.id, mark: hit ? `−${c.damage}` : how === "saved" ? "Saved" : "Miss" };
+          return { kind: hit ? "hit" : "miss", first, roll, big, lines, tgt: tgt.id, mark: hit ? (c.parts.length ? `−${c.damage}` : "Hit") : how === "saved" ? "Saved" : "Miss" };
         },
         storyText(s) { return [s.first, s.roll && `${s.roll}.`, s.big, ...s.lines].filter(Boolean).join(" ").replace(/\*\*/g, ""); },
         onTold(msg) {
@@ -26079,16 +26233,22 @@
               buttons: [["yes", "Use Shield", "btn-primary"], ["no", "Take the Hit", ""]] };
           }
           if (c.step === "roll") return { ...base, title: `Roll a ${this.SAVE_NAMES[c.atk.save]} Save`, sub: `${a} casts ${c.atk.name} on ${tgt.name}`,
-            body: `Roll ${c.atk.dc} or more with ${this.signed(this.stat(tgt).saves[c.atk.save])}, and nothing happens.`, buttons: [["roll", "Roll", "btn-blue"]] };
+            body: this.stat(tgt)?.saves ? `Roll ${c.atk.dc} or more with ${this.signed(this.stat(tgt).saves[c.atk.save])}, and nothing happens.` : "The DM says if it works.", buttons: [["roll", "Roll", "btn-blue"]] };
           return { ...base, title: `You Take ${c.damage} Damage`, sub: `${a} ${c.atk.save ? "casts" : c.crit ? "lands a critical hit with" : "hits you with"} ${c.atk.name}`, lines: lines(), total: c.damage,
             hp: [tgt.hp, Math.max(0, tgt.hp - c.damage), tgt.maxHp], buttons: [["take", "Take the Damage", "btn-primary"], ["ask", "Ask the DM", ""]] };
         },
         dmCard() {
           const c = this.cur, tgt = this.tok(c.tgt), att = this.tok(c.att);
           const more = { stop: true, waiting: this.queue.length };
+          if (c.step === "hit" || c.step === "save") {
+            const two = c.d.both.length > 1 ? ` (${c.d.both.join(" and ")}, ${c.roll})` : "", save = c.step === "save";
+            return { k: "ask", id: c.id, step: c.step, att: c.att, tgt: c.tgt, title: save ? `Does ${tgt.name} Save?` : "Does It Hit?", sub: `${att.name} ${c.atk.weapon ? "attacks" : "casts"}: ${c.atk.name}`,
+              body: save ? `The die shows **${c.d.nat}**. With the ${this.SAVE_NAMES[c.atk.save]} bonus it needs **${c.atk.dc}**. ${tgt.name} has no save numbers here.` : `${c.d.nat} ${this.plus(c.atk.hit)} = **${c.total}**${two}. ${tgt.name} has no **Armor Class** yet. You can type it under Attack Numbers.`,
+              buttons: save ? [["yes", "It Saves", ""], ["no", "It Fails", "btn-primary"]] : [["yes", "It Hits", "btn-primary"], ["no", "It Misses", ""]], ...more };
+          }
           if (c.step === "dm") {
             const d = c.d, two = d.both.length > 1 ? ` (${d.both.join(" and ")}, ${c.roll})` : "";
-            const roll = c.atk.save ? `Save: ${d.nat} ${this.plus(c.bonus)} = ${c.total} against ${c.atk.dc}` : `${d.nat} ${this.plus(c.atk.hit)} = ${c.total}${two} against Armor Class ${c.ac}${c.crit ? ", critical" : ""}`;
+            const roll = c.atk.save ? c.bonus === null ? `Save failed: ${d.nat} on the die` : `Save: ${d.nat} ${this.plus(c.bonus)} = ${c.total} against ${c.atk.dc}` : `${d.nat} ${this.plus(c.atk.hit)} = ${c.total}${two} against ${c.ac === null ? "no Armor Class" : `Armor Class ${c.ac}`}${c.crit ? ", critical" : ""}`;
             return { k: "ask", id: c.id, step: "dm", att: c.att, tgt: c.tgt, title: `${att.name} ${c.atk.save ? "Harms" : "Hits"} ${tgt.name}`, sub: `${c.atk.name}. ${roll}`,
               lines: c.parts.map(p => [`${p.dice} ${p.type}${p.note ? ` (${p.note})` : ""}`, p.note && p.note !== "immune" ? `${p.raw} → ${p.final}` : p.final]), total: c.damage,
               hp: [tgt.hp, Math.max(0, tgt.hp - c.damage), tgt.maxHp], change: this._change ? c.damage : null,
@@ -26109,8 +26269,8 @@
         waitCard(tgt) { return { k: "wait", id: "", step: "wait", tgt, title: "Waiting for the DM", body: "", buttons: [] }; },
         cardFor(link, conn) {
           const c = this.cur;
-          if (c && c.who && c.step !== "dm" && this.connFor(this.tok(c.who)) === conn) return this.heroCard();
-          if (c && (c.link === link || (c.step === "dm" && this.connFor(this.tok(c.tgt)) === conn))) return this.waitCard(c.tgt);
+          if (c && c.who && this.connFor(this.tok(c.who)) === conn) return this.heroCard();
+          if (c && (c.link === link || (!c.who && this.connFor(this.tok(c.tgt)) === conn))) return this.waitCard(c.tgt);
           const q = this.queue.find(x => x.link === link);
           if (q) return this.waitCard(q.tgt);
           return null;
@@ -26121,7 +26281,7 @@
           if (OnlineRoom.role === "host") for (const conn of OnlineRoom.connections) {
             const l = conn.open && conn.__link ? RoomPlayers.linkFor(conn) : null;
             const live = l && SceneManager.isViewingLiveScene() && !SceneManager._switching;
-            const state = { heroes: live ? State.tokens.filter(t => this.stat(t) && RoomPlayers.ownsHero(conn, t)).map(t => this.sheet(t)) : [], card: live ? this.cardFor(l.id, conn) : null };
+            const state = { heroes: live ? State.tokens.filter(t => this.stat(t) && RoomPlayers.ownsHero(conn, t)).map(t => this.sheet(t)).filter(h => h.attacks.length) : [], card: live ? this.cardFor(l.id, conn) : null };
             const s = JSON.stringify(state);
             if (s === conn.__atk || (!l && !conn.__atk)) continue;
             conn.__atk = s;
@@ -26157,7 +26317,11 @@
 
         /* ---- Choosing ---- */
         start(id) {
-          if (!this.canAttack(this.tok(id))) return;
+          const who = this.tok(id);
+          if (!this.canAttack(who)) return;
+          this.memo = null;
+          // Nothing to attack with yet: the place to type it
+          if (this.isDm() && !this.stat(who)?.attacks.some(a => !this.lacks(a))) { this.pick = null; this.openNumbers(who); return; }
           this._tales = [];
           this.hideTold();   // the next attack begins: its map stays free
           this.pick = { att: id, tgt: "", mode: "", force: false };
@@ -26167,8 +26331,8 @@
           }
           this.render();
         },
-        // The DM: anyone with numbers. A Player: their own heroes.
-        canAttack(tok) { return Boolean(ATTACK_TEST && tok && (this.isDm() ? this.stat(tok) : RoomPlayers.isRoomClient() && this.remote.heroes.some(h => h.id === tok.id))); },
+        // The DM: anyone (without numbers it leads to where they are typed). A Player: their own heroes.
+        canAttack(tok) { return Boolean(ATTACK_TEST && tok && (this.isDm() || RoomPlayers.isRoomClient() && this.remote.heroes.some(h => h.id === tok.id))); },
         // A Player's own hero stays picked when the DM's page sends news, so the button stays too
         keepsPick() { return SelectionManager.count("tokens") === 1 && !this.isDm() && this.canAttack(TokenManager.getSelected()); },
         // Who the one attacking can choose; a Player learns only of those their hero sees
@@ -26199,29 +26363,48 @@
         },
         pickCard() {
           const p = this.pick, att = this.tok(p.att), tgt = this.tok(p.tgt), dm = this.isDm();
+          const multi = p.used ? `${p.used.length} of ${p.of} used` : "", act = (h) => (p.used ? "" : h.act);
           const me = dm ? (att && this.stat(att) ? this.sheet(att) : null) : this.remote.heroes.find(h => h.id === p.att);
           if (!att || !me || (p.tgt && !tgt)) { this.pick = null; return null; }
           const own = dm ? [] : this.remote.heroes.map(h => this.tok(h.id)).filter(Boolean);
-          const slots = me.slots.map(([l, n, max]) => `${this.slotName(l)} slots: ${n} of ${max}`), has = [me.act === "used" ? "**Action** used" : "", !me.reaction ? "**Reaction** used" : "", me.shield ? "**Shield** up" : "", ...slots].filter(Boolean).join(" · ");
-          if (!tgt) return { k: "target", att: p.att, tgt: p.att, title: `${att.name} Attacks`, sub: `Tap who ${att.name} attacks.`, body: has, back: dm ? this.givable(att) : null, auto: dm && att.type === "monster" ? this.of(att).auto : null, buttons: [["close", "Cancel", ""]] };
+          const slots = me.slots.map(([l, n, max]) => `${this.slotName(l)} slots: ${n} of ${max}`), has = [act(me) === "used" ? "**Action** used" : "", !me.reaction ? "**Reaction** used" : "", me.shield ? "**Shield** up" : "", ...slots].filter(Boolean).join(" · ");
+          if (!tgt) return { k: "target", att: p.att, tgt: p.att, title: p.used ? "Attack Again" : `${att.name} Attacks`, sub: `${multi ? `${multi}. ` : ""}Tap who ${att.name} attacks.`, body: has, ...this.extras(att), back: dm ? this.givable(att) : null, auto: dm && att.type === "monster" ? this.of(att).auto : null, buttons: [["close", p.used ? "Stop Here" : "Cancel", ""]] };
           let force = false;
           const rows = me.attacks.map(a => {
-            const c = this.check(att, tgt, a, me.act), what = `${this.dice(a.dmg)} ${a.dmg[3]} · ${a.save ? `${this.SAVE_NAMES[a.save]} save ${a.dc}` : `${this.signed(a.hit)} to hit`}`;
+            const c = p.used && !p.names.includes(a.name) ? { no: "Not a part of this Multiattack" } : this.check(att, tgt, a, act(me)), what = this.lacks(a) ? "" : `${a.dmg ? this.hurts(a) : "No damage"} · ${a.save ? `${this.SAVE_NAMES[a.save]} save ${a.dc}` : `${this.signed(a.hit)} to hit`}`;
             if (c.ask && !c.no) force = true;
             const no = c.no || (!p.force && c.ask), d = (c.dis || []).length ? `Disadvantage: ${c.dis.join(", ")}` : "";
             return { a: a.id, name: a.name, what, no, why: no || d };
           });
-          return { k: "pick", att: p.att, tgt: p.tgt, title: `Attack ${tgt.name}`, sub: `${att.name}, ${this.feet(att, tgt)} feet away`, body: has, rows, mode: p.mode, own: own.length > 1 ? own.map(t => [t.id, t.name]) : null, buttons: [...(dm && force && !p.force ? [["force", "Allow It Anyway", ""]] : []), ["close", "Cancel", ""]] };
+          return { k: "pick", att: p.att, tgt: p.tgt, title: p.used ? "Attack Again" : `Attack ${tgt.name}`, sub: `${p.used ? `${tgt.name}. ` : ""}${att.name}, ${this.feet(att, tgt)} feet away${multi ? `. ${multi}` : ""}`, body: has, ...(dm ? this.extras(att) : {}), rows: p.used ? [...rows].sort((a, b) => Boolean(a.no) - Boolean(b.no)) : rows, mode: p.mode, own: own.length > 1 ? own.map(t => [t.id, t.name]) : null, buttons: [...(dm && force && !p.force ? [["force", "Allow It Anyway", ""]] : []), ["close", p.used ? "Stop Here" : "Cancel", ""]] };
+        },
+        // For the DM alone: the reminder of the last hit, and what else this one can do
+        extras(att) { const m = this.memo, o = this.stat(att)?.other; return { undo: Boolean(this.pick?.used && this.canTakeBack()), memo: m && m.att === att.id ? m.text : "", cond: m && m.att === att.id && m.cond ? [`make`, `Make ${this.tok(m.tgt)?.name || "It"} ${m.cond}`, ""] : null, other: o && !(this.pick && this.pick.used) ? `Other Actions, not worked out here: ${o.join(", ")}.` : "" }; },
+        canTakeBack() { return Boolean(this._undoId && UndoManager.has(this._undoId)); },
+        memoCard() {
+          const m = this.memo, t = this.tok(m.tgt);
+          if (!t) { this.memo = null; return null; }
+          return { k: "memo", att: m.att, tgt: m.tgt, title: "Don’t Forget", sub: "Only you see this.", body: m.text, undo: this.canTakeBack(), buttons: [...(m.cond ? [["make", `Make ${t.name} ${m.cond}`, "btn-primary"]] : []), ["forget", "Close", ""]] };
+        },
+        makeCond() {
+          const m = this.memo, t = m && this.tok(m.tgt), st = m && m.cond;
+          this.memo = null;
+          if (!t || !st || t.statuses.includes(st)) return;
+          t.statuses.push(st);
+          const scene = SceneManager.activeSceneId;
+          UndoManager.push(`${t.name} is ${st}`, () => { const q = HpUndo.find(t.id, scene)?.tok, i = q ? q.statuses.indexOf(st) : -1; if (i >= 0) q.statuses.splice(i, 1); }, { id: HpUndo.newId(), by: "dm", kind: "hp" });
+          TableChat.logEvent(`${t.name} gained ${st}`, { category: "status", secret: !this.partySees(t) });
+          UI.renderInspector(); Renderer.requestRender(); SyncManager.scheduleBroadcast({ includeMap: false, includeFog: false });
         },
         // What the DM can give back by hand
         givable(tok) {
-          const r = this.of(tok), max = this.stat(tok).slots || {};
+          const r = this.of(tok), max = this.stat(tok)?.slots || {};
           return [r.action && ["action", "Give the Action Back"], r.reaction && ["reaction", "Give the Reaction Back"], ...Object.keys(max).map(l => r.slots[l] < max[l] && [`slot:${l}`, `Give a ${this.slotName(l).replace("level", "Level")} Slot Back`])].filter(Boolean);
         },
 
         /* ---- The card ---- */
         card() {
-          if (this.isDm()) { if (this.cur) return this.dmCard(); return this.pick ? this.pickCard() : null; }
+          if (this.isDm()) { if (this.cur) return this.dmCard(); return this.pick ? this.pickCard() : this.memo ? this.memoCard() : null; }
           if (!RoomPlayers.isRoomClient()) return null;
           const c = this.remote.card;
           if (this.sent) return this.waitCard(this.sentTo);
@@ -26235,6 +26418,8 @@
           return `<div class="atk-head">${face}<div><h2 id="atk-title">${w(c.title)}</h2>${c.sub ? `<p class="atk-sub">${w(c.sub)}</p>` : ""}</div></div>
             ${c.forWho ? `<p class="atk-sub">You answer for ${w(c.forWho)}.</p>` : ""}
             ${c.body ? `<p>${w(c.body)}</p>` : ""}
+            ${c.memo ? `<p class="atk-memo">${w(c.memo)}</p>` : ""}
+            ${c.cond ? `<div class="atk-btns">${btn(c.cond)}</div>` : ""}
             ${c.own ? `<div class="seg-group" role="group" aria-label="Who attacks">${c.own.map(([id, n]) => `<button type="button" class="seg-btn${id === c.att ? " active" : ""}" aria-pressed="${id === c.att}" data-atk="who:${escapeHtml(id)}">${w(n)}</button>`).join("")}</div>` : ""}
             ${c.rows ? `<div class="seg-group" role="group" aria-label="How to roll">${[["", "Normal"], ["adv", "Advantage"], ["dis", "Disadvantage"]].map(([m, n]) => `<button type="button" class="seg-btn${m === c.mode ? " active" : ""}" aria-pressed="${m === c.mode}" data-atk="mode:${m}">${n}</button>`).join("")}</div>
               ${c.rows.map(r => `<button type="button" class="btn atk-row" data-atk="go:${escapeHtml(r.a)}" ${r.no ? "disabled" : ""}><strong>${w(r.name)}</strong><span>${w(r.what)}</span>${r.why ? `<small>${w(r.why)}</small>` : ""}</button>`).join("")}` : ""}
@@ -26245,7 +26430,9 @@
             ${c.auto != null ? `<label class="atk-tick"><input type="checkbox" id="atk-auto" ${c.auto ? "checked" : ""} /> Don’t ask me when someone hits this monster</label>` : ""}
             ${c.tick ? `<label class="atk-tick"><input type="checkbox" id="atk-tick" /> ${w(c.tick)}</label>` : ""}
             ${list(c.buttons).length ? `<div class="atk-btns">${c.buttons.map(btn).join("")}</div>` : ""}
+            ${c.other ? `<p class="atk-sub">${w(c.other)}</p>` : ""}
             ${c.waiting ? `<p class="atk-sub">${c.waiting === 1 ? "One more attack waits" : `${Number(c.waiting)} more attacks wait`} for this one.</p>` : ""}
+            ${c.undo ? `<button type="button" class="link-btn" data-atk="undo">Undo the Last Attack</button>` : ""}
             ${c.stop ? `<button type="button" class="link-btn" data-atk="stop">Stop This Attack</button>` : ""}`;
         },
         render() {
@@ -26368,7 +26555,10 @@
         click(a) {
           const c = this._card, dm = this.isDm(), p = this.pick, [k, v] = a.split(/:(.*)/);
           if (!c) return;
-          if (k === "close") this.pick = null;
+          if (k === "close") { this.pick = null; if (c.memo) this.memo = null; }
+          else if (k === "undo") { const id = this._undoId; this.pick = null; this.memo = null; this.render(); UndoManager.undoById(id); }
+          else if (k === "forget") this.memo = null;
+          else if (k === "make") this.makeCond();
           else if (k === "mode") p.mode = v;
           else if (k === "who") p.att = v;
           else if (k === "force") p.force = true;
@@ -26379,7 +26569,7 @@
           } else if (k === "go") {
             const req = { att: p.att, tgt: p.tgt, atk: v, mode: p.mode };
             this.pick = null;
-            if (dm) { this.go({ ...req, force: p.force }); return; }
+            if (dm) { this.go({ ...req, force: p.force, ...(p.used ? { used: p.used } : {}) }); return; }
             this.hint("off");
             this.sentTo = p.tgt;
             this.sent = Date.now();
@@ -26406,15 +26596,118 @@
         },
 
         /* ---- Around it ---- */
-        pageHtml(tok) { return ATTACK_TEST && this.stat(tok) ? `<button type="button" class="btn btn-primary atk-start" data-atk-start="${escapeHtml(tok.id)}">Attack</button>` : ""; },
+        pageHtml(tok) { return ATTACK_TEST ? `<button type="button" class="btn btn-primary atk-start" data-atk-start="${escapeHtml(tok.id)}">Attack</button>` : ""; },
+        /* ---- Attack Numbers: the part of the DM's page where they are shown and typed ---- */
+        openNumbers(tok) {
+          UI.go("move");
+          SelectionManager.setSelection("tokens", [tok.id]);
+          UI.collapsedCards["tok-attack"] = false;
+          if (UI.isPhone()) UI.setInspectorCollapsed(true);
+          UI.setInspectorCollapsed(false);
+          UI.renderInspector();
+          this.render();
+          const s = this.stat(tok), odd = s?.attacks.map(a => this.lacks(a)).find(Boolean);
+          UI.showToast(odd ? `${tok.name} can’t attack yet. Still missing: ${odd}.` : `${tok.name} has no attack yet. Add one under Attack Numbers.`);
+          setTimeout(() => document.getElementById("atk-numbers")?.scrollIntoView({ block: "start" }), 60);
+        },
+        numbersHtml(tok) {
+          if (!ATTACK_TEST) return "";
+          const s = this.stat(tok), k = this.kindOf(tok), own = tok.atk || {}, list = s?.attacks || [], e = escapeHtml, typed = "ac" in own || Boolean(own.at), bad = this._bad && this._bad.id === tok.id ? this._bad : null;
+          const field = (key, label, v, extra = "", cls = "") => `<div class="${cls}"><label class="field-label" for="an-${key}">${label}</label><input type="text" class="text-input" id="an-${key}" data-an="${key}" value="${e(v ?? "")}" autocomplete="off" ${extra} ${bad && bad.key === key ? 'aria-invalid="true"' : ""} /></div>`;
+          const pick = (key, label, v, opts) => `<div><label class="field-label" for="an-${key}">${label}</label><select class="select-input" id="an-${key}" data-an="${key}">${opts.map(([o, n]) => `<option value="${e(o)}" ${o === (v || "") ? "selected" : ""}>${e(n)}</option>`).join("")}</select></div>`;
+          const types = [["", "Choose"], ...this.TYPES.map(t => [t, t[0].toUpperCase() + t.slice(1)])];
+          const rows = list.map((a, i) => `<fieldset class="an-one"><legend>${e(a.name || "New Attack")}</legend>
+              ${field(`${i}-name`, "Name", a.name, 'maxlength="40"', "wide")}
+              ${a.save ? `<p class="phase-note wide">${this.SAVE_NAMES[a.save]} save, DC ${a.dc}</p>` : field(`${i}-hit`, "To Hit", Number.isFinite(a.hit) ? (a.hit < 0 ? a.hit : `+${a.hit}`) : "", 'inputmode="text" placeholder="+5"')}
+              ${field(`${i}-dmg`, "Damage", a.dmg ? this.dice(a.dmg).replace(/\s/g, "").replace("−", "-") : "", 'placeholder="1d8+3"')}
+              ${pick(`${i}-type`, "Damage Type", a.dmg ? a.dmg[3] : a._type, types)}
+              ${pick(`${i}-made`, "Weapon Is", a.made, Object.entries(this.MADE))}
+              ${field(`${i}-reach`, "Reach in Feet", a.reach, 'inputmode="numeric" placeholder="5"')}
+              ${field(`${i}-range`, "Range in Feet", a.range ? (a.range[0] === a.range[1] ? a.range[0] : a.range.join("/")) : "", 'placeholder="30/120"')}
+              ${a.dmg2 ? `<p class="phase-note wide">And ${this.dice(a.dmg2)} ${a.dmg2[3]} damage.</p>` : ""}${a.low ? `<p class="phase-note wide">At half hit points or fewer: ${this.dice(a.low)}.</p>` : ""}
+              ${a.note ? `<p class="phase-note wide">${e(a.note.replaceAll("{t}", "the target"))}</p>` : ""}
+              ${this.lacks(a) ? `<p class="an-bad wide">Still missing: ${e(this.lacks(a))}.</p>` : ""}
+              <button type="button" class="link-btn wide" data-an-do="drop:${i}">Remove</button></fieldset>`).join("");
+          const known = (x) => ({ nonmagical: "ordinary weapons", "nonmagical-unsilvered": "ordinary weapons that aren’t silver", "nonmagical-not-adamantine": "ordinary weapons that aren’t adamantine", spell: "spells" }[x] || x);
+          const tough = ["resistant", "immune", "vulnerable"].filter(q => s?.[q]).map(q => `${{ resistant: "Takes half from", immune: "Takes nothing from", vulnerable: "Takes double from" }[q]} ${s[q].map(known).join(", ")}.`).join(" ");
+          return `<div class="card join" data-pg="token" id="atk-numbers">
+                  <div class="card-title" data-collapse-card="tok-attack"><span>Attack Numbers</span><span class="card-note">${typed ? "Typed" : k ? "Built In" : "None"}</span></div>
+                  ${bad ? `<p class="an-bad" role="alert">${e(bad.msg)}</p>` : ""}
+                  ${field("ac", "Armor Class", s?.ac, 'inputmode="numeric" maxlength="2" placeholder="You are asked each time"')}
+                  ${tough ? `<p class="phase-note">${e(tough)}</p>` : ""}
+                  ${rows}
+                  <div class="btn-row"><button type="button" class="btn" data-an-do="add">Add an Attack</button>${k && typed ? `<button type="button" class="btn" data-an-do="reset">Back to the Built-In Numbers</button>` : ""}</div>
+                  ${s?.multi ? `<p class="phase-note">Attacks more than once with one Action: the card offers the next one.</p>` : ""}
+                  ${s?.other ? `<p class="phase-note"><strong>Other Actions</strong>, not worked out here: ${e(s.other.join(", "))}.</p>` : ""}
+                  <p class="phase-note">Players never see these numbers. ${tok.type === "player" ? "Their own Player sees their attacks." : ""} ${this.MONSTERS[k] ? "From the System Reference Document 5.1 by Wizards of the Coast LLC, CC BY 4.0." : ""}</p>
+                </div>`;
+        },
+        // "1d8+3", "2d6 - 1" or a plain number. null: not dice
+        readDice(x) {
+          const m = String(x).toLowerCase().replace(/\s/g, "").replace(/[−–]/g, "-").match(/^(?:(\d{1,2})?d(\d{1,3}))?([+-]?\d{1,2})?$/);
+          if (!m || (!m[2] && m[3] === undefined)) return null;
+          const n = m[2] ? Number(m[1] || 1) : 0, d = Number(m[2] || 0), b = Number(m[3] || 0);
+          if (m[2] && (n < 1 || n > 40 || ![2, 3, 4, 6, 8, 10, 12, 20, 100].includes(d) || (m[3] && !/^[+-]/.test(m[3])))) return null;
+          return !n && b < 0 ? null : [n, d, b];
+        },
+        // Every change is one step for Undo; a refused one changes nothing and says why
+        typeNumber(tok, key, raw) {
+          const v = String(raw).trim(), [i, what] = key.includes("-") ? [Number(key.split("-")[0]), key.split("-")[1]] : [-1, key];
+          const no = (msg) => { this._bad = { id: tok.id, key, msg }; UI.showToast(msg); UI.renderInspector(); };
+          const whole = (lo, hi) => (/^[+-]?\d{1,4}$/.test(v.replace("−", "-")) && Number(v.replace("−", "-")) >= lo && Number(v.replace("−", "-")) <= hi ? Number(v.replace("−", "-")) : null);
+          const next = structuredClone(tok.atk || {});
+          if (what === "ac") {
+            if (v && whole(1, 40) === null) return no("Armor Class is a number from 1 to 40.");
+            next.ac = v ? whole(1, 40) : null;
+          } else {
+            next.at ||= structuredClone(this.stat(tok).attacks).map(({ id, ...a }) => a);
+            const a = next.at[i];
+            if (!a) return;
+            if (what === "name") a.name = v.slice(0, 40);
+            else if (what === "hit") { if (v && whole(-10, 30) === null) return no("To Hit is a number like +5."); a.hit = v ? whole(-10, 30) : null; }
+            else if (what === "dmg") {
+              const d = v ? this.readDice(v) : null;
+              if (v && !d) return no("Damage is dice and a bonus, like 1d8+3.");
+              a.dmg = d ? [...d, a.dmg ? a.dmg[3] : a._type || "slashing"] : null;
+            } else if (what === "type") { if (this.TYPES.includes(v)) { if (a.dmg) a.dmg[3] = v; else return no("Type the damage first, like 1d8+3."); } }
+            else if (what === "made") { if (v) a.made = v; else delete a.made; }
+            else if (what === "reach") { if (v && whole(0, 1000) === null) return no("Reach is a number of feet, like 5."); if (v) a.reach = whole(0, 1000); else delete a.reach; }
+            else if (what === "range") {
+              const m = v.replace(/\s|ft\.?|feet/g, "").match(/^(\d{1,4})(?:\/(\d{1,4}))?$/);
+              if (v && (!m || !Number(m[1]) || (m[2] && Number(m[2]) < Number(m[1])))) return no("Range is feet, like 60, or near and far, like 30/120.");
+              if (v) a.range = [Number(m[1]), Number(m[2] || m[1])]; else delete a.range;
+            } else return;
+          }
+          this.setNumbers(tok, next, `Attack numbers of ${tok.name}`);
+        },
+        setNumbers(tok, next, label) {
+          const was = tok.atk ? JSON.stringify(tok.atk) : "", clean = next ? this.field(next).atk : null;
+          this._bad = null;
+          if (JSON.stringify(clean || null) === (was || "null")) { UI.renderInspector(); return; }
+          const put = (t, a) => { if (a) t.atk = a; else delete t.atk; };
+          put(tok, clean);
+          const scene = SceneManager.activeSceneId;
+          // As a hit point step: it knows its map, and whoever is picked stays picked
+          UndoManager.push(label, () => { const f = HpUndo.find(tok.id, scene); if (f) put(f.tok, was ? JSON.parse(was) : null); setTimeout(() => this.push(), 0); }, { id: HpUndo.newId(), by: "dm", kind: "hp" });
+          State.hasUnsavedChanges = true;
+          UI.renderInspector();
+          this.push();
+        },
+        doNumbers(tok, a) {
+          const [k, v] = a.split(":"), at = () => structuredClone(this.stat(tok)?.attacks || []).map(({ id, ...x }) => x);
+          if (k === "add") { const l = at(); if (l.length >= 20) { UI.showToast("Twenty attacks are enough."); return; } this.setNumbers(tok, { ...tok.atk, at: [...l, { name: "", hit: null, dmg: null, reach: 5 }] }, `New attack for ${tok.name}`); setTimeout(() => document.getElementById(`an-${l.length}-name`)?.focus(), 0); }
+          else if (k === "drop") this.setNumbers(tok, { ...tok.atk, at: at().filter((_, i) => i !== Number(v)) }, `Removed an attack of ${tok.name}`);
+          else if (k === "reset") { const { ac, at: _, ...rest } = tok.atk || {}; this.setNumbers(tok, rest, `Built-in numbers for ${tok.name}`); }
+        },
         seed() {
+          this.memo = null;
           this.res = {}; this.turn = ""; this.cur = null; this.queue = []; this.pick = null;
           const c = SunkenKeep.CELL;
           WaitingRoom.tokensReplaced();
           State.tokens = [];
           for (const [name, type, x, y, face, dark, size] of [["Isaura", "player", 3.5, 3.5, SAMPLE_ART.isaura, 0], ["Maelis", "player", 2.5, 4.5, SAMPLE_ART.wren, 60],
             ["Goblin 1", "monster", 7.5, 3.5, SAMPLE_ART.goblin, 60], ["Goblin 2", "monster", 9.5, 2.5, SAMPLE_ART.goblin, 60], ["Skeleton", "monster", 9.5, 5.5, BestiaryPortraits.getForName("Skeleton", "#cbd5e1"), 60], ["Ogre", "monster", 12, 4, SAMPLE_ART.ogre, 60, 2]]) {
-            const kind = this.kindOf({ name, id: "" }), hp = this.PEOPLE[kind].hp;
+            const kind = this.kindOf({ name, type }), hp = (this.PEOPLE[kind] || this.MONSTERS[kind]).hp;
             const t = TokenManager.createToken({ name, type, x: x * c, y: y * c, size: size || 1, color: type === "player" ? "#d9ab58" : "#b8382a", label: name.replace(/^(\w)\w* ?(\d?).*/, "$1$2"), avatarDataUrl: face, hp, maxHp: hp, darkvisionFt: dark, isSample: true });
             this.of(t);
           }
@@ -26436,9 +26729,10 @@
           if (!ATTACK_TEST) return [];
           return [dm
             ? { id: "attack", title: "Attack with someone", also: "Hide this|Give the Reaction Back|Allow It Anyway|Don’t ask me when someone hits this monster|Answer for Them|Stop This Attack|Start the Times Over|Attack Times", more: "hit damage roll armor smite shield spell save",
-text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().name}’s page, then tap who they attack. The app rolls and shows you the damage before it counts. One Undo takes all of it back.` : "Tap one of the two heroes or the monsters of the test fight. Then Attack is on their page."),
-                show: () => (this.stat(Help.picked()) ? ["token", ".atk-start"] : ["home", ".token-row", "[data-foot='add']"]) }
-            : { id: "attack", title: "Attack someone", more: "hit damage roll smite shield spell", also: "Hide this", text: "Tap the one your hero attacks and choose how. Or tap your hero, press Attack, then tap who they attack. The DM’s page rolls and tells you how it went." }];
+text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page, then tap who they attack. The app rolls and shows you the damage before it counts. One Undo takes all of it back.` : "Tap a hero or a monster. Then Attack is on their page. Most monsters of the list have their numbers built in."),
+                show: () => (Help.picked() ? ["token", ".atk-start"] : ["home", ".token-row", "[data-foot='add']"]) }
+            : { id: "attack", title: "Attack someone", more: "hit damage roll smite shield spell", also: "Hide this", text: "Tap the one your hero attacks and choose how. Or tap your hero, press Attack, then tap who they attack. The DM’s page rolls and tells you how it went." },
+            ...(dm ? [{ id: "attack-numbers", title: "Type attack numbers", also: "Attack Numbers|Armor Class|Add an Attack|Back to the Built-In Numbers|Name|To Hit|Damage|Damage Type|Weapon Is|Reach in Feet|Range in Feet|Remove|Attack Again|Undo the Last Attack|Stop Here|Don’t Forget|It Hits|It Misses|It Saves|It Fails", more: "ac weapon bonus dice reach range stat block srd license credit", text: () => (Help.picked() ? "" : "Tap someone first. ") + "Attack Numbers, on the page of a hero or monster, holds their Armor Class and attacks. Type them there, or change the built-in ones. The built-in numbers are from the System Reference Document 5.1 by Wizards of the Coast LLC, licensed under CC BY 4.0.", show: () => (Help.picked() ? ["token", "#an-ac"] : ["home", ".token-row", "[data-foot='add']"]) }] : [])];
         },
         showTimes() {
           const el = document.getElementById("atk-times");
@@ -26452,6 +26746,7 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
             this.onFight();
             this.still();
             if (!this.cur && this.queue.length) this.next(); else this.push();
+            this.near();
           } else {
             // No word from the DM's page (it may be showing what Players see): the choice is there again
             if (this.sent && Date.now() - this.sent > 6000) { this.sent = 0; UI.showToast("The DM’s page didn’t answer. Try again."); }
@@ -26479,8 +26774,16 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
           document.addEventListener("click", (e) => {
             const b = e.target.closest?.("[data-atk-start]");
             if (b) this.start(b.dataset.atkStart);
+            const n = e.target.closest?.("[data-an-do]"), sel = n && this.isDm() ? TokenManager.getSelected() : null;
+            if (sel) this.doNumbers(sel, n.dataset.anDo);
             if (e.target.id === "btn-atk-times") { this.times = { quick: [0, 0], asked: [0, 0] }; try { localStorage.removeItem(this.TIMES_KEY); } catch (_) {} this.showTimes(); }
           });
+          document.addEventListener("change", (e) => {
+            const key = e.target.dataset?.an, sel = key && this.isDm() ? TokenManager.getSelected() : null;
+            // After the field that comes next has the focus: the page is drawn again, and the focus goes back there
+            if (sel) { const v = e.target.value; setTimeout(() => { const f = document.activeElement?.id; this.typeNumber(sel, key, v); if (f && f.startsWith("an-")) { const el = document.getElementById(f); el?.focus({ preventScroll: true }); if (el?.select) el.select(); } }, 0); }
+          });
+          document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset?.an && e.target.blur) e.target.blur(); }, true);
           document.addEventListener("keydown", (e) => { if (e.key === "Escape" && this.pick && !this.cur) { e.stopPropagation(); this.pick = null; this.render(); } }, true);
           viewportEl.addEventListener("pointerdown", (e) => {
             const t = this.press(e);
@@ -26495,6 +26798,7 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
             if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 10 && performance.now() - p.at < 700 && (!this.isDm() || this.pick)) this.target(t);
           }, { capture: true });
           window.addEventListener("resize", () => this.place());
+          document.getElementById("rightbar")?.addEventListener("transitionend", () => this.near());   // the phone's page has slid: the button makes room
           this.load();
           this.showTimes();
           setInterval(() => this.tick(), 1000);
@@ -27551,6 +27855,7 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
           "fog-look": true,
           "fog:dm-manual-fog-of-war": true,
           "tok-hp-exact": true,
+          "tok-attack": true,
           "tokens:5e-vision-lighting": true,
           "tokens:selected-token": true,
           "tokens:token-actions": true
@@ -27573,6 +27878,7 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
           "fog-look": true,
           "fog:dm-manual-fog-of-war": true,
           "tok-hp-exact": true,
+          "tok-attack": true,
           "tokens:5e-vision-lighting": true,
           "tokens:selected-token": true,
           "tokens:token-actions": true
@@ -28628,6 +28934,7 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
                   </div>
                 </div>
 
+                ${Attack.numbersHtml(sel)}
                 <div class="card join" data-pg="token">
                   <div class="card-title" data-collapse-card="tok-hp-exact"><span>Exact Hit Points</span></div>
                   <div class="field-grid-2">
