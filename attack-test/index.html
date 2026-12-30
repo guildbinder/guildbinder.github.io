@@ -983,8 +983,13 @@
     .atk-times { padding: 14px 8px 0; display: flex; flex-direction: column; gap: 6px; }
     .atk-times .btn { align-self: flex-start; margin-top: 4px; }
     .atk-open #hero-slip, .atk-open #next-slip, .atk-open #token-quick-bar, .atk-open .touch-move-bar { visibility: hidden; }
+    #atk-near { position: absolute; left: 0; top: 0; z-index: 31; min-height: 44px; }
+    #atk-near[hidden], #atk-hint[hidden] { display: none; }
+    #atk-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 33; display: flex; align-items: center; gap: 4px; width: max-content; max-width: calc(100% - 20px); padding: 3px 4px 5px 16px; border-radius: 6px; box-shadow: var(--sheet-shadow); font-size: 17px; line-height: 1.3; }
     .atk-open .toast { bottom: auto; top: 70px; }
     @media (max-width: 768px) { .topbar:has(.atk-pill) .brand span { display: none; } .atk-card, .atk-card[data-at] { left: 8px; right: 8px; top: auto; bottom: 10px; width: auto; max-height: 62%; padding: 12px 14px 10px; gap: 8px; } }
+    /* A phone held sideways: a column at the right edge, over the page */
+    @media (max-height: 480px) { .atk-card, .atk-card[data-at] { position: fixed; left: auto; right: 0; top: var(--topbar-h); bottom: var(--dock-h); width: 334px; max-height: none; padding: 10px 14px; gap: 8px; border-radius: 6px 0 0 6px; } .atk-open .toast { top: 10px; } #hero-slip { width: 168px; padding: 8px 10px 10px; } #hero-slip .face { display: none; } }
     /* attack:end */
   </style>
 </head>
@@ -9210,7 +9215,7 @@
           State.map.pendingVideoRotation = pendingVideoRot || 0;
           State.drawingObstacle = null;
           // A Co-DM keeps the token they picked across the DM's updates (their own hits included)
-          const coDmKeep = fromSync && CoDm.isCoDmClient() ? (SelectionManager.getIds("tokens") || []).slice(0, 100) : [];
+          const coDmKeep = fromSync && (CoDm.isCoDmClient() || Attack.keepsPick()) ? (SelectionManager.getIds("tokens") || []).slice(0, 100) : [];
           SelectionManager.clear();
           if (!fromSync && typeof UndoManager !== "undefined") UndoManager.clear();
           if (typeof AutoWallTracer !== "undefined") AutoWallTracer.lastUndoSnapshot = null;
@@ -16264,7 +16269,7 @@
           const vp = document.getElementById("viewport");
           if (!bar || bar.hidden || !vp) return;
           const v = vp.getBoundingClientRect();
-          const avoid = ["#atk-card:not([hidden])", "#token-quick-bar.visible", "#party-spot-banner", ".dock-part", "#next-slip", "#fight-strip", "#prep-bar", "#hero-slip", "#turn-banner", ".viewport > .dicechat.open", "#dm-tab-notice:not([hidden])", "#room-lost-notice:not([hidden])"]
+          const avoid = ["#atk-card:not([hidden])", "#atk-hint:not([hidden])", "#token-quick-bar.visible", "#party-spot-banner", ".dock-part", "#next-slip", "#fight-strip", "#prep-bar", "#hero-slip", "#turn-banner", ".viewport > .dicechat.open", "#dm-tab-notice:not([hidden])", "#room-lost-notice:not([hidden])"]
             .flatMap(q => [...document.querySelectorAll(q)]).filter(el => el && el.offsetParent !== null).map(el => el.getBoundingClientRect());
           // The phone sheet covers the bottom of the map
           let bottomLimit = v.bottom;
@@ -19570,6 +19575,7 @@
             this.drawMarqueeBox();
           }
 
+          Attack.rings(ctx);
           // Animated Map Pings (always visible above Fog of War, Walls & Tokens)
           if (PingManager.pings.length > 0) {
             this.drawPings();
@@ -19579,6 +19585,7 @@
           if (typeof UI !== "undefined" && UI.updateTokenQuickBar) {
             UI.updateTokenQuickBar();
           }
+          Attack.near();
         },
 
         drawGroundEffects(isPlayerPOV) {
@@ -25792,6 +25799,7 @@
 
         /* ---- The attack, step by step (DM's page) ---- */
         go(req) {
+          this.hint("off");
           this.queue.push({ ...req, id: "a" + CoDm.randomHex(6), at: Date.now(), scene: SceneManager.activeSceneId });
           this.next();
         },
@@ -26050,18 +26058,31 @@
 
         /* ---- Choosing ---- */
         start(id) {
-          const tok = this.tok(id);
-          if (!this.isDm() || !this.stat(tok)) return;
+          if (!this.canAttack(this.tok(id))) return;
           this.pick = { att: id, tgt: "", mode: "", force: false };
-          UI.go("move");
-          if (UI.isPhone()) UI.setInspectorCollapsed(true);
+          if (this.isDm()) {
+            UI.go("move");
+            if (UI.isPhone()) UI.setInspectorCollapsed(true);
+          }
           this.render();
         },
+        // The DM: anyone with numbers. A Player: their own heroes.
+        canAttack(tok) { return Boolean(ATTACK_TEST && tok && (this.isDm() ? this.stat(tok) : RoomPlayers.isRoomClient() && this.remote.heroes.some(h => h.id === tok.id))); },
+        // A Player's own hero stays picked when the DM's page sends news, so the button stays too
+        keepsPick() { return SelectionManager.count("tokens") === 1 && !this.isDm() && this.canAttack(TokenManager.getSelected()); },
+        // Who the one attacking can choose; a Player learns only of those their hero sees
+        targets(att) { return att ? State.tokens.filter(t => t.type !== att.type && t.hp > 0 && (this.isDm() || (this.partySees(t) && this.sees(att, t)))) : []; },
         // The press on someone: for the DM only while choosing a target (the map gets nothing of it), for a Player on any monster they see
         press(e) {
           const v = viewportEl.getBoundingClientRect(), panel = e.target.closest?.("button, input, select, textarea, a, .paper, .leather, .float-panel, .dicechat");
           if (panel || e.button || !ATTACK_TEST) return null;
-          const w = Coords.screenToWorld(e.clientX - v.left, e.clientY - v.top), t = TokenManager.hitTest(w.x, w.y);
+          const w = Coords.screenToWorld(e.clientX - v.left, e.clientY - v.top), me = this.pick && !this.pick.tgt ? this.tok(this.pick.att) : null;
+          let t = TokenManager.hitTest(w.x, w.y);
+          // While choosing, a tap close to someone small counts for them
+          if (me && (!t || t.id === me.id)) {
+            const far = (k) => Math.hypot(k.x - w.x, k.y - w.y) * State.camera.zoom - k.size * State.grid.cellSize * State.camera.zoom / 2;
+            t = this.targets(me).filter(k => far(k) < 14).sort((a, b) => far(a) - far(b))[0] || t;
+          }
           if (!t) return null;
           if (this.isDm()) return this.pick && !this.cur && t.id !== this.pick.att ? t : null;
           return RoomPlayers.isRoomClient() && this.remote.heroes.length && State.activeTool === "select" && t.type === "monster" && this.partySees(t) ? t : null;
@@ -26081,7 +26102,7 @@
           if (!att || !me || (p.tgt && !tgt)) { this.pick = null; return null; }
           const own = dm ? [] : this.remote.heroes.map(h => this.tok(h.id)).filter(Boolean);
           const slots = me.slots.map(([l, n, max]) => `${this.slotName(l)} slots: ${n} of ${max}`), has = [me.act === "used" ? "**Action** used" : "", !me.reaction ? "**Reaction** used" : "", me.shield ? "**Shield** up" : "", ...slots].filter(Boolean).join(" · ");
-          if (!tgt) return { k: "target", att: p.att, tgt: p.att, title: `${att.name} Attacks`, sub: "Tap who they attack, on the map.", body: has, back: this.givable(att), auto: att.type === "monster" ? this.of(att).auto : null, buttons: [["close", "Cancel", ""]] };
+          if (!tgt) return { k: "target", att: p.att, tgt: p.att, title: `${att.name} Attacks`, sub: `Tap who ${att.name} attacks.`, body: has, back: dm ? this.givable(att) : null, auto: dm && att.type === "monster" ? this.of(att).auto : null, buttons: [["close", "Cancel", ""]] };
           let force = false;
           const rows = me.attacks.map(a => {
             const c = this.check(att, tgt, a, me.act), what = `${this.dice(a.dmg)} ${a.dmg[3]} · ${a.save ? `${this.SAVE_NAMES[a.save]} save ${a.dc}` : `${this.signed(a.hit)} to hit`}`;
@@ -26133,7 +26154,7 @@
           if (!el) return;
           const c = this.card(), html = c ? this.html(c) : "";
           document.body.classList.toggle("atk-open", Boolean(c));
-          if (html === this._html) return;
+          if (html === this._html) { this.hint(); return; }
           this._html = html;
           this._card = c;
           el.hidden = !c;
@@ -26141,20 +26162,24 @@
           clearTimeout(this._bye);
           if (c && c.k === "result") this._bye = setTimeout(() => { this.seenResult = c.id; this.render(); }, 7000);
           if (c) this.place();
+          this.hint();
+          Renderer.requestRender();   // the rings and the button on the map
         },
         // Never over the one who attacks or the one who is attacked: another corner, or else the map moves
         place() {
           const el = document.getElementById("atk-card"), c = this._card;
           if (!el || el.hidden || !c) return;
-          const phone = UI.isPhone(), v = viewportEl.getBoundingClientRect(), z = State.camera.zoom;
+          const low = this.low(), phone = UI.isPhone() || low, v = viewportEl.getBoundingClientRect(), z = State.camera.zoom;
           // While choosing, everyone who can be attacked is in view
-          const foes = c.k === "target" ? State.tokens.filter(t => t.hp > 0 && this.tok(c.att) && t.type !== this.tok(c.att).type) : [];
+          const foes = c.k === "target" ? this.targets(this.tok(c.att)) : [];
           const who = [...[c.att, c.tgt].map(id => this.tok(id)).filter(Boolean), ...foes];
+          const boxes = (q) => [...document.querySelectorAll(q)].map(b => b.getBoundingClientRect()).filter(k => k.width);
+          const top = Math.max(10, ...boxes("#fight-strip, #prep-bar, #turn-banner").map(q => q.bottom - v.top + 6)), dock = Math.min(v.height, ...boxes(".dock-part").map(q => q.top - v.top));
           const spots = phone ? [""] : ["", "right", "top", "top right"];
           for (const s of spots) {
             el.dataset.at = s;
             const r = el.getBoundingClientRect();
-            const over = who.some(t => { const p = Coords.worldToScreen(t.x, t.y), h = t.size * State.grid.cellSize * z / 2 + 6; if (foes.length && (p.x - h < 0 || p.y - h < 0 || p.x + h > v.width || p.y + h > v.height)) return true; return p.x + h > r.left - v.left && p.x - h < r.right - v.left && p.y + h > r.top - v.top && p.y - h < r.bottom - v.top; });
+            const over = who.some(t => { const p = Coords.worldToScreen(t.x, t.y), h = t.size * State.grid.cellSize * z / 2 + 6; if ((foes.length || low) && (p.x - h < 0 || p.y - h < top - 12 || p.x + h > v.width || p.y + h > dock)) return true; return p.x + h > r.left - v.left && p.x - h < r.right - v.left && p.y + h > r.top - v.top && p.y - h < r.bottom - v.top; });
             const bar = [...document.querySelectorAll("#fight-strip, #prep-bar, #turn-banner")].some(b => { const q = b.getBoundingClientRect(); return q.width && q.bottom > r.top && q.top < r.bottom && q.right > r.left && q.left < r.right; });
             if (!over && !bar) return;
           }
@@ -26162,14 +26187,84 @@
           const r = el.getBoundingClientRect(), half = (t) => t.size * State.grid.cellSize / 2 + 8;
           if (!who.length) return;
           const x1 = Math.min(...who.map(t => t.x - half(t))), x2 = Math.max(...who.map(t => t.x + half(t))), y1 = Math.min(...who.map(t => t.y - half(t))), y2 = Math.max(...who.map(t => t.y + half(t)));
-          const top = Math.max(10, ...[...document.querySelectorAll("#fight-strip, #prep-bar, #turn-banner")].map(b => b.getBoundingClientRect()).filter(q => q.width).map(q => q.bottom - v.top + 6));
-          const W = v.width - 20, H = Math.max(60, r.top - v.top - top - 8);
+          // On a low screen the card stands at the right edge: what is left of it is free
+          const W = (low ? Math.min(v.width, r.left - v.left) : v.width) - 20, H = Math.max(60, (low ? dock : r.top - v.top) - top - 8);
           const cam = State.camera;
           cam.zoom = Math.max(cam.minZoom, Math.min(z, W / (x2 - x1), H / (y2 - y1)));
           cam.x = 10 + W / 2 - (x1 + x2) / 2 * cam.zoom;
           cam.y = top + H / 2 - (y1 + y2) / 2 * cam.zoom;
           UI.updateCameraReadouts();
           Renderer.requestRender();
+        },
+        low() { return window.matchMedia("(max-height: 480px)").matches; },
+
+        /* ---- The button beside the one who is picked, the rings, the first line ---- */
+        // Called after every frame, so it follows the map and the token
+        near() {
+          const b = document.getElementById("atk-near");
+          if (!b) return;
+          if (this.low()) this.hint();
+          const drag = State.tokenDrag, t = !this._card && State.activeTool === "select" && (!this.isDm() || State.activeLayer === "tokens") && !UI.tvCleanMode && !State.multiSelect.marquee.active
+            && !State.multiSelect.groupDrag.active && SelectionManager.count("tokens") === 1 ? TokenManager.getSelected() : null;
+          const box = (k, at = k) => {
+            const z = State.camera.zoom, p = Coords.worldToScreen(at.x, at.y), h = k.size * State.grid.cellSize * z * 0.44, font = h >= 20 ? 15 : 12, name = Math.max(h, String(k.name).length * font * 0.25 + 11);
+            return { x: p.x, y: p.y, h, l: p.x - h, r: p.x + h, t: p.y - h - 6, b: p.y + h, all: [{ l: p.x - h, r: p.x + h, t: p.y - h - 6, b: p.y + h }, { l: p.x - name, r: p.x + name, t: p.y + h, b: p.y + h + font + 14 }] };
+          };
+          const me = t && t.hp > 0 && this.canAttack(t) ? box(t, drag.active && drag.moved && drag.tokenId === t.id ? { x: drag.curX, y: drag.curY } : t) : null;
+          const off = !me || me.r < 0 || me.l > Viewport.width || me.b < 0 || me.t > Viewport.height;
+          if (b.hidden !== off) b.hidden = off;
+          if (off) return;
+          if (b.dataset.atkStart !== t.id) { b.dataset.atkStart = t.id; this._spot = null; }
+          const v = viewportEl.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, foot = me.b + 26;
+          const others = State.tokens.filter(k => k.id !== t.id && (this.isDm() || this.partySees(k))).map(k => box(k).all);
+          const panels = [...document.querySelectorAll("#token-quick-bar.visible, .dock-part, #fight-strip, #prep-bar, #turn-banner, #hero-slip, #next-slip, #atk-hint, #undo-bar, #dm-tab-notice, #btn-toggle-inspector, .float-panel, .viewport > .dicechat" + (UI.isPhone() ? ", #rightbar" : ""))]
+            .filter(e => e.offsetWidth && getComputedStyle(e).visibility !== "hidden").map(e => e.getBoundingClientRect()).map(q => ({ l: q.left - v.left, r: q.right - v.left, t: q.top - v.top, b: q.bottom - v.top }));
+          const cover = (x, y, q) => Math.max(0, Math.min(x + w, q.r) - Math.max(x, q.l)) * Math.max(0, Math.min(y + h, q.b) - Math.max(y, q.t));
+          const cost = (dx, dy) => {
+            const x = Math.max(6, Math.min(Viewport.width - w - 6, me.x + dx)), y = Math.max(6, Math.min(Viewport.height - h - 6, me.y + dy)), sum = (list) => list.reduce((n, q) => n + cover(x, y, q), 0);
+            const gap = Math.hypot(Math.max(x - me.r, me.l - x - w, 0), Math.max(y - foot, me.t - y - h, 0)), aside = Math.min(Math.abs(x + w / 2 - me.x), Math.abs(y + h / 2 - me.y));
+            return { x: Math.round(x), y: Math.round(y), n: sum(me.all) * 8 + sum(panels) * 8 + others.reduce((n, [face, name]) => n + cover(x, y, face) * 3 + cover(x, y, name), 0) + Math.abs(gap - 10) * 9 + aside * 1.5 + (dx < 0 ? 5 : 0) };
+          };
+          // It keeps its place beside them; only when something comes in the way is the clearest place looked for again
+          let at = this._spot ? cost(this._spot.dx, this._spot.dy) : null;
+          if (!at || at.n > this._spot.n + 60) {
+            let best = null;
+            const rx = me.r - me.x, ry = foot - me.y;
+            for (const dx of [rx + 10, -rx - w - 10, -w / 2, ...Array.from({ length: 24 }, (_, k) => (k - 12) / 12 * (rx + 90) - w / 2)]) for (const dy of [-h / 2, ry + 10, me.t - me.y - h - 10, ...Array.from({ length: 24 }, (_, k) => (k - 12) / 12 * (ry + 90) - h / 2)]) {
+              const q = cost(dx, dy);
+              if (!best || q.n < best.n) best = { ...q, dx, dy };
+            }
+            this._spot = best; at = best;
+          }
+          const to = `translate3d(${at.x}px, ${at.y}px, 0)`;
+          if (b.style.transform !== to) b.style.transform = to;
+        },
+        // While choosing: a ring around everyone who can be chosen
+        rings(ctx) {
+          if (!this._card || this._card.k !== "target") return;
+          const px = 1 / State.camera.zoom;
+          ctx.save();
+          for (const t of this.targets(this.tok(this._card.att))) for (const [width, color] of [[7, "#2b1606"], [4, "#f3b93c"]]) {
+            ctx.beginPath(); ctx.arc(t.x, t.y, t.size * State.grid.cellSize * 0.44 + 6 * px, 0, Math.PI * 2);
+            ctx.lineWidth = width * px; ctx.strokeStyle = color; ctx.stroke();
+          }
+          ctx.restore();
+        },
+        hintKey() { return `arcanetable_attack_hint_${window.location.hash ? "player" : "dm"}_v1`; },
+        // The DM: from Play the Test Fight on. A Player: from their hero on. Until the first attack or its x.
+        hint(set) {
+          const el = document.getElementById("atk-hint");
+          if (!el) return;
+          try {
+            if (set) localStorage.setItem(this.hintKey(), set);
+            const now = localStorage.getItem(this.hintKey());
+            // On a low screen it makes room for the fight and for the button it leads to
+            el.hidden = this._card || UI.tvCleanMode || (this.low() && (SelectionManager.count("tokens") === 1 || InitiativeTracker.entries.length > 0)) || !(this.isDm() ? now === "on" : now !== "off" && RoomPlayers.isRoomClient() && this.remote.heroes.length);
+          } catch (_) { el.hidden = true; }
+          if (el.hidden) return;
+          const v = viewportEl.getBoundingClientRect();
+          const under = [...document.querySelectorAll("#fight-strip, #prep-bar, #turn-banner, #dm-tab-notice")].map(b => b.getBoundingClientRect()).filter(q => q.width && q.top < v.top + 90).map(q => q.bottom - v.top + 6);
+          el.style.top = `${Math.max(10, ...under)}px`;
         },
         click(a) {
           const c = this._card, dm = this.isDm(), p = this.pick, [k, v] = a.split(/:(.*)/);
@@ -26186,6 +26281,7 @@
             const req = { att: p.att, tgt: p.tgt, atk: v, mode: p.mode };
             this.pick = null;
             if (dm) { this.go({ ...req, force: p.force }); return; }
+            this.hint("off");
             this.sentTo = p.tgt;
             this.sent = Date.now();
             SyncManager.sendPlayerAction({ kind: "atk-go", ...req });
@@ -26226,6 +26322,7 @@
           for (const o of State.obstacles) if (o.type === "door") o.open = true;
           State.selectedTokenId = null;
           this.save();
+          this.hint("on");
         },
         dressBook() {
           if (!ATTACK_TEST) return;
@@ -26238,10 +26335,10 @@
         helpTopics(dm) {
           if (!ATTACK_TEST) return [];
           return [dm
-            ? { id: "attack", title: "Attack with someone", also: "Give the Action Back|Give the Reaction Back|Allow It Anyway|Don’t ask me when someone hits this monster|Answer for Them|Stop This Attack|Start the Times Over|Attack Times", more: "hit damage roll armor smite shield spell save",
+            ? { id: "attack", title: "Attack with someone", also: "Hide this|Give the Reaction Back|Allow It Anyway|Don’t ask me when someone hits this monster|Answer for Them|Stop This Attack|Start the Times Over|Attack Times", more: "hit damage roll armor smite shield spell save",
 text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().name}’s page, then tap who they attack. The app rolls and shows you the damage before it counts. One Undo takes all of it back.` : "Tap one of the two heroes or the monsters of the test fight. Then Attack is on their page."),
-                show: () => (this.stat(Help.picked()) ? ["token", "[data-atk-start]"] : ["home", ".token-row", "[data-foot='add']"]) }
-            : { id: "attack", title: "Attack someone", more: "hit damage roll smite shield spell", text: "Tap the one your hero attacks and choose how. The DM’s page rolls and tells you how it went." }];
+                show: () => (this.stat(Help.picked()) ? ["token", ".atk-start"] : ["home", ".token-row", "[data-foot='add']"]) }
+            : { id: "attack", title: "Attack someone", more: "hit damage roll smite shield spell", also: "Hide this", text: "Tap the one your hero attacks and choose how. Or tap your hero, press Attack, then tap who they attack. The DM’s page rolls and tells you how it went." }];
         },
         showTimes() {
           const el = document.getElementById("atk-times");
@@ -26267,6 +26364,10 @@ text: () => (this.stat(Help.picked()) ? `Press **Attack** on ${Help.picked().nam
           document.querySelector(".topbar .strap-gap")?.insertAdjacentHTML("afterend", `<span class="atk-pill">Test Version</span>`);
           viewportEl.insertAdjacentHTML("beforeend", `<div class="atk-card paper" id="atk-card" role="dialog" aria-labelledby="atk-title" aria-live="polite" hidden></div>`);
           if (!window.location.hash) document.getElementById("more-tools")?.insertAdjacentHTML("beforeend", `<section class="atk-times dm-only" id="atk-times"></section>`);
+          viewportEl.insertAdjacentHTML("beforeend", `<button type="button" class="btn btn-primary" id="atk-near" hidden>${ic("fight")}Attack</button>
+            <div class="paper" id="atk-hint" role="status" hidden><p>${window.location.hash ? "Tap a monster to attack it." : "Tap a hero or monster, then <strong>Attack</strong>."}</p><button type="button" class="tutor-x" id="btn-atk-hint" title="Hide this" aria-label="Hide this">${ic("x", "ic-s")}</button></div>`);
+          for (const id of ["atk-near", "atk-hint"]) for (const ev of ["pointerdown", "pointerup", "mousedown", "dblclick"]) document.getElementById(id).addEventListener(ev, (e) => e.stopPropagation());
+          document.getElementById("btn-atk-hint").addEventListener("click", () => this.hint("off"));
           const el = document.getElementById("atk-card");
           for (const ev of ["pointerdown", "pointerup", "mousedown", "dblclick", "wheel"]) el.addEventListener(ev, (e) => e.stopPropagation());
           el.addEventListener("click", (e) => { const b = e.target.closest("[data-atk]"); if (b && !b.disabled) this.click(b.dataset.atk); });
