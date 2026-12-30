@@ -266,10 +266,13 @@
     .page-tab .ic { width: 18px; height: 18px; transform: rotate(-90deg); }
     .app-shell.inspector-collapsed .page-tab .ic { transform: rotate(90deg); }
 
-    .toast { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(10px); max-width: min(560px, calc(100% - 28px)); padding: 9px 16px; border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 16px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; z-index: 70; }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .undo-bar { position: absolute; left: 10px; top: 10px; z-index: 71; display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100% - 20px)); padding: 6px 8px 9px 14px; border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 16px; font-weight: 600; }
-    .undo-bar.no-undo { padding-right: 14px; }
+    .toast-box { position: absolute; width: max-content; bottom: 92px; left: 50%; transform: translateX(-50%) translateY(10px); max-width: min(560px, calc(100% - 28px)); padding: 0 2px 0 16px; display: flex; align-items: center; gap: 4px; border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 16px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; z-index: 70; }
+    .toast { flex: 1; padding: 9px 0; }
+    .toast-box .tutor-x { visibility: hidden; }
+    .toast-box.show .tutor-x { visibility: visible; pointer-events: auto; }
+    .toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .undo-bar { position: absolute; left: 10px; top: 10px; z-index: 71; display: flex; align-items: center; gap: 12px; max-width: min(440px, calc(100% - 20px)); padding: 4px 2px 5px 14px; border-radius: 6px; background: var(--card); color: var(--ink); box-shadow: var(--sheet-shadow); font-size: 16px; font-weight: 600; }
+    .undo-bar { gap: 6px; }
     .undo-bar-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .undo-bar-btn { flex: 0 0 auto; }
     .dm-tab-notice { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 39; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px); padding: 6px 6px 6px 14px; border-radius: 6px; background: var(--amber-soft); color: #4a2d05; box-shadow: 0 0 0 1px var(--edge-dark), 0 6px 14px rgba(0, 0, 0, 0.5); font-size: 16px; line-height: 1.35; }
@@ -318,7 +321,7 @@
     .page-frame + .page-heads .inspector-title { font-size: 26px; }
     .page-frame + .page-heads .page-desc { font-size: 16px; margin-top: 0; }
     .inspector-body, .static-page { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 20px 20px; display: flex; flex-direction: column; gap: 14px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
-    .tool-settings { flex: none; padding: 14px 20px 0; }
+    .tool-settings { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 14px 20px 6px; margin-bottom: -6px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
     .tool-settings:empty { display: none; }
     .page-foot { flex: none; display: flex; gap: 10px; padding: 10px 20px 18px; }
     .page-foot:empty { display: none; }
@@ -341,7 +344,7 @@
     .gr li svg { width: 24px; height: 24px; flex: none; }
     .gr p { font-size: 16px; line-height: 1.45; color: var(--ink-2); margin: 11px 0 6px; }
     .gr .btn { width: 100%; min-height: 48px; }
-    .next-slip { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 30; display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 5px; box-shadow: var(--sheet-shadow); }
+    .next-slip { position: absolute; left: 12px; right: 12px; bottom: 14px; z-index: 30; display: flex; align-items: center; gap: 6px; padding: 10px 4px 11px 14px; border-radius: 5px; box-shadow: var(--sheet-shadow); }
     .next-slip button.ns-text { flex: 1; min-width: 0; border: 0; background: none; text-align: left; cursor: pointer; }
     .next-slip h2 { font-size: 20px; }
     .next-slip p { font-size: 16px; color: var(--ink-2); }
@@ -457,6 +460,20 @@
     .obs-tool-btn.active { background: var(--field); box-shadow: inset 0 0 0 2px var(--green); }
     .fog-tool-btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
     .upload-dropzone { display: none; }
+
+    /* More below: the last strip of a panel that scrolls holds an arrow, and what is above it fades out. The strip is
+       the panel's own border, so nothing in the panel is ever under the arrow (see MoreBelow) */
+    .has-below { border-bottom: 44px solid transparent !important; background-origin: border-box !important; }
+    .below-host { position: relative; }
+    .more-below { --under: var(--paper); position: absolute; height: 76px; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; }
+    .more-below::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 32px; background: linear-gradient(to bottom, transparent, var(--under)); }
+    .more-below.on-card { --under: var(--card); }
+    .more-below.on-leather { --under: #0a1c14; }
+    .more-below.on-wood { --under: #21140b; }
+    .more-below button { position: relative; pointer-events: auto; touch-action: none; width: 64px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink-2); display: grid; place-items: center; cursor: pointer; }
+    .more-below.on-leather button, .more-below.on-wood button { color: var(--cream); }
+    .more-below button .ic { width: 26px; height: 26px; }
+    @media (hover: hover) { .more-below button:hover { color: var(--green); } .more-below.on-leather button:hover, .more-below.on-wood button:hover { color: var(--brass-light); } }
 
     /* More Tools */
     .more-tools { position: absolute; left: 12px; top: 14px; z-index: 40; width: min(826px, calc(100% - 24px)); max-height: calc(100% - 100px); overflow-y: auto; padding: 24px 24px 34px; border-radius: 5px; box-shadow: var(--sheet-shadow); touch-action: pan-y; }
@@ -584,7 +601,7 @@
     .tutor-marks i.now { background: var(--brass); }
     .tutor-do { display: flex; flex-direction: column; gap: 8px; }
     .tutor-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink-2); font-size: 16px; }
-    .tutoring .toast, .tutoring .draw-banner, .tutoring #prep-bar, .tutoring #next-slip, .tutoring #undo-bar, .tutoring #dm-tab-notice { display: none !important; }
+    .tutoring .toast-box, .tutoring .draw-banner, .tutoring #prep-bar, .tutoring #next-slip, .tutoring #undo-bar, .tutoring #dm-tab-notice { display: none !important; }
     .tutor-note { position: absolute; left: 20px; bottom: 92px; z-index: 33; display: flex; align-items: center; gap: 12px; max-width: min(470px, calc(100% - 40px)); padding: 10px 6px 12px 16px; border-radius: 6px; box-shadow: var(--sheet-shadow); font-size: 17px; line-height: 1.35; }
     .tutor-note[hidden], #practice-bar[hidden] { display: none; }
     .tutor-note .btn { flex: none; }
@@ -655,7 +672,7 @@
     .init-row .btn-icon { flex: none; min-width: 38px; }
 
     /* Dice and Chat */
-    .dicechat { display: none; flex-direction: column; min-height: 0; padding: 18px 20px; }
+    .dicechat { display: none; flex-direction: column; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 18px 20px; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
     .dicechat.open { display: flex; }
     .rightbar > .dicechat { position: absolute; inset: 0; z-index: 20; }
     .viewport > .dicechat { position: absolute; right: 12px; top: 12px; bottom: 92px; width: 340px; max-width: calc(100% - 24px); z-index: 38; border-radius: 5px; box-shadow: var(--sheet-shadow); }
@@ -714,6 +731,8 @@
     .modal-body { padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 14px; font-size: 17px; color: var(--ink); overflow-y: auto; min-height: 0; touch-action: pan-y; }
     .room-code-box { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); box-shadow: var(--card-shadow); border-radius: 5px; padding: 8px 8px 10px 14px; font-size: 20px; font-weight: 700; user-select: text; -webkit-user-select: text; }
     .rp-card { padding: 18px 20px 20px; gap: 12px; overflow: auto; touch-action: pan-y; }
+    .rp-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .rp-top .tutor-x { margin: -8px -12px 0 0; }
     .rp-card h3, .darts-card h3 { font-size: 26px; }
     .rp-actions { display: flex; gap: 9px; justify-content: flex-end; flex-wrap: wrap; }
     .rp-msg:empty { display: none; }
@@ -852,9 +871,10 @@
       .brand { gap: 9px; }
       .brand span { font-size: 29px; }
       .desk-only { display: none !important; }
-      .phone-only { display: flex !important; }
+      .phone-only:not([hidden]) { display: flex !important; }
       .app-shell.player-mode .dm-only.phone-only, .app-shell:not(.player-mode) .player-only.phone-only { display: none !important; }
       .strap-btn { padding: 0 4px; }
+      .fv-strap [data-fv="close"] { min-width: 44px; justify-content: center; margin-right: -8px; }
       #btn-online-room { background: none; border: 0; box-shadow: none; color: var(--cream); padding: 0 4px; margin: 0; text-shadow: 0 1px 2px #000; }
       #btn-online-room .long { display: none; }
       .leftbar { grid-area: rail; flex-direction: row; justify-content: space-between; gap: 0; height: var(--dock-h); padding: 7px 6px calc(11px + env(safe-area-inset-bottom)); overflow: visible; z-index: 62; box-shadow: inset 0 1px 0 rgba(190, 240, 215, 0.32), 0 -8px 14px rgba(0, 0, 0, 0.55); }
@@ -863,7 +883,7 @@
       .tool-btn { width: 76px; min-height: 64px; flex: 0 1 76px; }
       .page-tab { display: none; }
       .map-dock { display: none !important; }
-      .toast { bottom: 106px; }
+      .toast-box { bottom: 106px; }
       .touch-move-bar { bottom: 14px; width: calc(100% - 24px); max-width: 440px; flex-wrap: wrap; justify-content: center; }
       .touch-move-info { width: 100%; text-align: center; }
       .fight-strip { left: 8px; right: 8px; top: 8px; max-width: none; padding: 5px 8px 9px; gap: 4px; }
@@ -885,7 +905,7 @@
       .tavern-bar { left: 12px; right: 12px; bottom: 14px; }
       .tavern-bar .btn { flex: 1 1 0; padding: 0 8px; }
       body.in-tavern .hero-slip { display: none; }
-      body.in-tavern .toast, body.in-tavern .touch-move-bar { bottom: 78px; }
+      body.in-tavern .toast-box, body.in-tavern .touch-move-bar { bottom: 78px; }
       #party-spot-banner { left: 8px; right: 8px; transform: none; width: auto; max-width: none; }
       .viewport > .align-banner, .viewport > .draw-banner { left: 8px; right: 8px; transform: none; width: auto; max-width: none; gap: 8px; padding: 8px 10px 11px; }
 
@@ -1011,10 +1031,12 @@
     #atk-near { position: absolute; left: 0; top: 0; z-index: 31; min-height: 44px; }
     #atk-near[hidden], #atk-hint[hidden] { display: none; }
     #atk-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 33; display: flex; align-items: center; gap: 4px; width: max-content; max-width: calc(100% - 20px); padding: 3px 4px 5px 16px; border-radius: 6px; box-shadow: var(--sheet-shadow); font-size: 17px; line-height: 1.3; }
-    .atk-open .toast { bottom: auto; top: 70px; }
+    .atk-open .toast-box { bottom: auto; top: 70px; }
+    /* On a phone, over the map and not over the page that is open */
+    @media (max-width: 768px) { .toast-box.over-page { bottom: auto; top: 10px; } }
     @media (max-width: 768px) { .topbar:has(.atk-pill) .brand span { display: none; } .atk-card, .atk-card[data-at] { left: 8px; right: 8px; top: auto; bottom: 10px; width: auto; max-height: 62%; padding: 12px 14px 10px; gap: 8px; } }
     /* A phone held sideways: a column at the right edge, over the page */
-    @media (max-height: 480px) { #atk-told { max-width: 334px; } .atk-card, .atk-card[data-at] { position: fixed; left: auto; right: 0; top: var(--topbar-h); bottom: var(--dock-h); width: 334px; max-height: none; padding: 10px 14px; gap: 8px; border-radius: 6px 0 0 6px; } .atk-open .toast { top: 10px; } #hero-slip { width: 168px; padding: 8px 10px 10px; } #hero-slip .face { display: none; } }
+    @media (max-height: 480px) { #atk-told { max-width: 334px; } .atk-card, .atk-card[data-at] { position: fixed; left: auto; right: 0; top: var(--topbar-h); bottom: var(--dock-h); width: 334px; max-height: none; padding: 10px 14px; gap: 8px; border-radius: 6px 0 0 6px; } .atk-open .toast-box { top: 10px; } #hero-slip { width: 168px; padding: 8px 10px 10px; } #hero-slip .face { display: none; } }
     /* attack:end */
   </style>
 </head>
@@ -1233,8 +1255,8 @@
       <button type="button" class="hero-slip paper player-only" id="hero-slip" hidden></button>
       <div class="next-slip paper dm-only phone-only" id="next-slip" hidden></div>
 
-      <div class="toast" id="toast" role="status"></div>
-      <div class="undo-bar" id="undo-bar" role="status" aria-live="polite" hidden><span class="undo-bar-text"></span><button type="button" class="btn undo-bar-btn" id="btn-undo-bar" tabindex="-1">Undo</button></div>
+      <div class="toast-box" id="toast-box"><div class="toast" id="toast" role="status"></div><button type="button" class="tutor-x" id="btn-toast-hide" tabindex="-1" title="Hide this" aria-label="Hide this"><svg class="ic ic-s" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+      <div class="undo-bar" id="undo-bar" role="status" aria-live="polite" hidden><span class="undo-bar-text"></span><button type="button" class="btn undo-bar-btn" id="btn-undo-bar" tabindex="-1">Undo</button><button type="button" class="tutor-x" id="btn-undo-hide" tabindex="-1" title="Hide this" aria-label="Hide this"><svg class="ic ic-s" aria-hidden="true"><use href="#i-x"/></svg></button></div>
       <div class="dm-tab-notice dm-only" id="room-lost-notice" role="status" hidden><span>Your room lost its connection. Players already here stay, but nobody can join until it's back. Trying again by itself…</span><button type="button" class="dm-tab-notice-x" id="btn-room-lost-hide" aria-label="Hide this notice" title="Hide this notice">×</button></div>
       <div class="dm-tab-notice dm-only" id="dm-tab-notice" role="status" hidden><span>Another Dungeonbinder DM tab is open in this browser. Your Player TV follows only the tab that opened it: close the extra tab to avoid mix-ups.</span><button type="button" class="dm-tab-notice-x" id="btn-dm-tab-notice-hide" aria-label="Hide this notice" title="Hide this notice">×</button></div>
 
@@ -1504,6 +1526,7 @@
       <div class="brand"><svg width="34" height="24" viewBox="0 0 34 24" fill="none" stroke-width="3.4" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#7cc3a6"/><path d="M22 3a9 9 0 1 1-6.5 15.2M15.5 5.8A9 9 0 0 1 22 3" stroke="#d3ad63"/></svg><span>Dungeonbinder</span></div><span class="strap-gap"></span>
       <button type="button" class="strap-btn desk-only" data-fv="open"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg>Open a Saved Table</button>
       <button type="button" class="strap-btn" data-fv="help"><svg class="ic desk-only" aria-hidden="true"><use href="#i-help"/></svg>Help</button>
+      <button type="button" class="strap-btn" data-fv="close" title="Close: start on an empty grid" aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </header>
     <div class="fv-hello"><h1 id="fv-title">What’s on the table tonight?</h1><p>New to this? Start with the Sunken Keep.</p></div>
     <main class="fv-book">
@@ -10850,7 +10873,8 @@
               this._tx("readwrite", st => st.put({ ...rec, dismissed: true }, this.KEY)).catch(() => {});
               this.start();
               FirstVisit.show();
-            }
+            },
+            onDismiss: () => { this.start(); FirstVisit.show(); }      // no answer: the next start asks again
           });
           document.getElementById("prompt-modal").classList.add("on-table");
         }
@@ -11788,6 +11812,7 @@
           } else if (msg.type === "hero-ticket-failed") {
             this.ticket = "";
           } else if (msg.type === "hero-ask") {
+            if (this._later && !msg.why) return;   // closed before: a lost connection doesn't bring it back
             this.openWindow(msg.why === "ticket"
               ? "Your link from Herobinder didn't work. Open the map again from your sheet, or enter a name."
               : msg.why === "removed" ? "The DM removed your link." : "");
@@ -11813,7 +11838,7 @@
           const changed = JSON.stringify(next) !== JSON.stringify(this.me);
           this.me = next;
           const btn = document.getElementById("btn-rp-name");
-          if (btn) btn.hidden = !(this.isRoomClient() && next.guest);
+          if (btn) btn.hidden = !(this.isRoomClient() && this.mayName());
           WaitingRoom.updatePlayerBar();
           if (!changed) return;
           SyncManager.updateSyncUI();
@@ -11831,7 +11856,7 @@
             m.className = "rp-modal";
             m.innerHTML = `
               <form class="rp-card" role="dialog" aria-modal="true" aria-labelledby="rp-name-title" novalidate>
-                <h3 id="rp-name-title">What do you call yourself?</h3>
+                <div class="rp-top"><h3 id="rp-name-title">What do you call yourself?</h3><button type="button" class="tutor-x" id="rp-name-later" title="Not now" aria-label="Not now">${ic("x")}</button></div>
                 <div class="rp-msg" id="rp-name-msg" role="status"></div>
                 <input id="rp-name-input" class="text-input" type="text" maxlength="30" autocomplete="nickname" autocapitalize="words" enterkeyhint="done" aria-label="Your name" />
                 <div class="rp-actions">
@@ -11854,13 +11879,18 @@
               this.closeWindow();
             });
             // Keys typed here never reach the map's shortcuts
-            m.addEventListener("keydown", (e) => e.stopPropagation());
+            m.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") this.later(); });
+            m.querySelector("#rp-name-later").addEventListener("click", () => this.later());
           }
           m.classList.add("visible");
           this.windowMsg(msg, isError);
           const inp = document.getElementById("rp-name-input");
           if (inp && document.activeElement !== inp) setTimeout(() => inp.focus(), 30);
         },
+        // Closed without a name: nothing is sent, and Choose a Name opens it again
+        _later: false,
+        later() { this.closeWindow(); this._later = true; const btn = document.getElementById("btn-rp-name"); if (btn) btn.hidden = !this.mayName(); },
+        mayName() { return this.me.guest || (this._later && !this.me.heroes.length); },
         windowMsg(text, isError) {
           const el = document.getElementById("rp-name-msg");
           if (!el) return;
@@ -22479,7 +22509,7 @@
         viewportEl.addEventListener("contextmenu", (e) => e.preventDefault());
 
         // The undo message and the two-tab notice sit on the map but never act on it
-        ["undo-bar", "dm-tab-notice", "room-lost-notice"].forEach(id => {
+        ["toast-box", "undo-bar", "dm-tab-notice", "room-lost-notice"].forEach(id => {
           const el = document.getElementById(id);
           if (!el) return;
           ["pointerdown", "pointerup", "pointermove", "mousedown", "mouseup", "click", "dblclick", "wheel", "touchstart"].forEach(ev => el.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== "wheel" && ev !== "touchstart" ? undefined : true }));
@@ -22490,6 +22520,11 @@
           undoBtn.addEventListener("pointerdown", (e) => e.preventDefault());
           undoBtn.addEventListener("mousedown", (e) => e.preventDefault());
           undoBtn.addEventListener("click", () => HpUndo.press());
+        }
+        for (const [id, hide] of [["btn-toast-hide", () => UI.hideToast()], ["btn-undo-hide", () => HpUndo.hide()]]) {
+          const x = document.getElementById(id);
+          for (const type of ["pointerdown", "mousedown"]) x.addEventListener(type, (e) => e.preventDefault());   // the focus stays where it was
+          x.addEventListener("click", hide);
         }
         document.getElementById("btn-room-lost-hide")?.addEventListener("click", () => { document.getElementById("room-lost-notice").hidden = true; });
         document.getElementById("btn-dm-tab-notice-hide")?.addEventListener("click", () => SyncManager.hideOtherDmNotice());
@@ -24463,7 +24498,7 @@
           const tag = e.target.tagName;
           const isTextInput = tag === "TEXTAREA" || tag === "SELECT" ||
             (tag === "INPUT" && !["checkbox", "radio", "range", "color", "button"].includes((e.target.type || "").toLowerCase()));
-          if (isTextInput) return;
+          if (isTextInput && !(e.key === "Escape" && e.target.closest(".modal-backdrop.visible"))) return;
 
           // While a dialog is open, canvas shortcuts must not act on the map behind it (Esc still closes; ? toggles the shortcut sheet)
           const openModal = document.querySelector(".modal-backdrop.visible");
@@ -24601,9 +24636,11 @@
               Renderer.requestRender();
             }
           } else if (e.key === "Escape") {
+            UI.hideToast();
+            Spotlight.hide();
             const promptModal = document.getElementById("prompt-modal");
             if (promptModal && promptModal.classList.contains("visible")) {
-              UI.closePromptModal();
+              UI.dismissPrompt();
               return;
             }
             const noteModal = document.getElementById("note-editor-modal");
@@ -24619,6 +24656,10 @@
             const scModal = document.getElementById("shortcuts-modal");
             if (scModal && scModal.classList.contains("visible")) {
               UI.toggleShortcutsModal(false);
+              return;
+            }
+            if (Spotlight.visible(FirstVisit.el())) {
+              FirstVisit.close();
               return;
             }
             const statusPop = document.getElementById("status-quick-popover");
@@ -24690,7 +24731,7 @@
               SelectionManager.clear(State.activeLayer);
               UI.renderInspector();
               Renderer.requestRender();
-            }
+            } else UI.closeNotice();
           } else if (State.viewMode === "player" && (e.key === "Delete" || e.key === "Backspace") && (State.selectedEffectId || State.selectedAnnotationId)) {
             if (State.selectedEffectId) {
               const fx = EffectsManager.getEffectById(State.selectedEffectId);
@@ -24866,6 +24907,75 @@
       };
 
       /* =====================================================================
+         MORE BELOW: an arrow and a fade at the bottom of every panel that scrolls and has more to show. One piece for
+         all of them: it looks again after any change on the page, a scroll or a new size. While there is more, the
+         panel gives its last 44 px to the arrow (.has-below), so the arrow covers no control. That strip goes once
+         the rest would fit without it, so nothing jumps at the end.
+         ===================================================================== */
+      const MoreBelow = {
+        // Everything that can scroll. Very low ones, and lists lower than 160 px, are left out: the strip would take too much
+        LISTS: ".token-list, .scene-tabs-scroll, .tchat-feed, .xp-heroes, .cf-list, #monster-sets-list",
+        PANELS: ".leftbar, .tool-settings, .inspector-body, .static-page, .token-list, .more-tools, .scene-tabs-scroll, .align-banner, .draw-banner, .status-quick-popover, .float-panel-body, .dicechat, .tchat-feed, .modal-body, #note-editor-modal .modal-card, .rp-card, .xp-heroes, .cf-list, #monster-sets-list, .first-visit, .atk-card",
+        STRIP: 44,
+        signs: new Map(),     // panel -> its sign
+        _t: 0,
+        bind() {
+          const soon = () => { if (!this._t) this._t = setTimeout(() => { this._t = 0; this.look(); }, 80); };
+          new MutationObserver(soon).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden", "open"] });
+          for (const type of ["resize", "transitionend", "load", "input"]) window.addEventListener(type, soon, true);
+          document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(this.PANELS)) this.look(); }, { capture: true, passive: true });
+          soon();
+        },
+        left(p) { const strip = p.classList.contains("has-below") ? this.STRIP : 0; return p.scrollHeight - p.clientHeight - strip - p.scrollTop; },
+        more(p) {
+          if (Tutorial.on || p.offsetHeight < (p.matches(this.LISTS) ? 160 : 90) || !Spotlight.visible(p)) return false;      // the tutorial brings its own things into view
+          const cs = getComputedStyle(p);
+          if (!/auto|scroll/.test(cs.overflowY)) return false;
+          return this.left(p) > Math.max(2, Math.min(16, parseFloat(cs.paddingBottom) || 0));   // only the empty edge is left: that's the end
+        },
+        look() {
+          for (const [p, sign] of this.signs) if (!p.isConnected || p.nextElementSibling !== sign) { sign.remove(); this.signs.delete(p); p.classList.remove("has-below"); }
+          for (const p of document.querySelectorAll(this.PANELS)) {
+            let on = this.more(p);
+            // A list inside a panel: not while its end is itself below the panel's edge, or close to the panel's own arrow
+            const outer = on && p.parentElement.closest(".has-below");
+            if (outer && p.getBoundingClientRect().bottom > outer.getBoundingClientRect().bottom - 2 * this.STRIP) on = false;
+            if (p.classList.contains("has-below") !== on) p.classList.toggle("has-below", on);
+            let sign = this.signs.get(p);
+            if (on && !sign) this.signs.set(p, sign = this.make(p));
+            if (!sign) continue;
+            if (sign.hidden === on) sign.hidden = !on;
+            if (on) this.place(p, sign);
+          }
+        },
+        make(p) {
+          const sign = document.createElement("div"), pos = getComputedStyle(p).position;
+          sign.className = "more-below" + (p.matches(".leftbar") ? " on-leather" : p.matches(".first-visit") ? " on-wood" : p.matches(this.LISTS) ? " on-card" : "");
+          sign.innerHTML = `<button type="button" tabindex="-1" aria-label="Show what's below">${ic("chev")}</button>`;
+          if (/static|relative/.test(pos) && getComputedStyle(p.parentElement).position === "static") p.parentElement.classList.add("below-host");
+          sign.style.zIndex = getComputedStyle(p).zIndex === "auto" ? "5" : getComputedStyle(p).zIndex;
+          if (pos === "fixed") sign.style.position = "fixed";
+          const btn = sign.firstElementChild; let from = null, dragged = false;
+          // The press stays here: no map, no "pressed outside", and a field being typed in keeps the focus
+          for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "click", "dblclick"]) btn.addEventListener(type, (e) => { e.stopPropagation(); if (type === "mousedown") e.preventDefault(); });
+          btn.addEventListener("wheel", (e) => { e.stopPropagation(); p.scrollTop += e.deltaY; }, { passive: true });
+          // A finger that starts on the arrow and drags moves the panel, as anywhere else on it
+          btn.addEventListener("pointerdown", (e) => { from = e.pointerType === "mouse" ? null : { y: e.clientY, top: p.scrollTop }; dragged = false; });
+          btn.addEventListener("pointermove", (e) => { if (!from) return; if (Math.abs(e.clientY - from.y) > 8) dragged = true; if (dragged) p.scrollTop = from.top + from.y - e.clientY; });
+          for (const type of ["pointerup", "pointercancel"]) btn.addEventListener(type, () => { from = null; });
+          btn.addEventListener("click", () => { if (!dragged) p.scrollBy({ top: Math.max(60, p.clientHeight * 0.85), behavior: WaitingRoom.lessMotion() ? "auto" : "smooth" }); });
+          p.after(sign);
+          return sign;
+        },
+        place(p, sign) {
+          const r = p.getBoundingClientRect(), host = sign.offsetParent && sign.style.position !== "fixed" ? sign.offsetParent : null, h = host && host !== document.body ? host.getBoundingClientRect() : { left: 0, top: 0 };
+          const x = r.left + p.clientLeft - h.left + (host && host !== document.body ? host.scrollLeft - host.clientLeft : 0), y = r.bottom - sign.offsetHeight - h.top + (host && host !== document.body ? host.scrollTop - host.clientTop : 0);
+          const at = { left: `${Math.round(x)}px`, top: `${Math.round(y)}px`, width: `${p.clientWidth}px` };
+          for (const k in at) if (sign.style[k] !== at[k]) sign.style[k] = at[k];
+        }
+      };
+
+      /* =====================================================================
          SPOTLIGHT: a gold ring around something on the screen for a moment, with a line of text if wanted. It follows
          the thing while pages slide, and lets every press through.
          ===================================================================== */
@@ -25020,6 +25130,7 @@
                 text: "Type under **Dice and Chat** and press **Send**. **Only for me** keeps a line to yourself.", show: () => ["chat", "#inp-table-chat"] },
               { id: "sample", title: "Try the Sunken Keep", also: "Use the Sunken Keep", more: "sample demo example test learn practice",
                 text: "**Play the Sunken Keep** opens a ready map with heroes, monsters and a door to try things on. It takes the place of the map you have open.", show: () => ["save", "#btn-sample-map"] },
+              { id: "below", title: "See the rest of a page", also: "Show what's below", more: "scroll more down arrow cut off bottom panel", text: "A small arrow at the bottom means there is more below. Tap it, or slide the page up." },
               { id: "keys", title: "Keyboard Keys", key: "keys", more: "shortcut hotkey button key", text: "**Keyboard Keys** lists every key that does something.", show: () => ["more", "#btn-shortcuts-help"] },
               { id: "roster", title: "See who's on the map", also: "Who's on the Map", more: "list everyone roster find where tokens", text: "**On the Map** lists everyone here with their hit points. Tap one to open their page; double-click one to find them.", show: () => ["home", ".token-row", "[data-foot='add']"] },
               { id: "eyes", title: "Choose whose eyes Players see through", also: "Players see what it sees|Show me how far it sees", more: "vision sight see share familiar pet", ...this.someone(() => "Tick **Players see what it sees** for each one who should. **Show me how far it sees** is only for you.", "#chk-tok-vision") },
@@ -25057,7 +25168,7 @@
               { id: "close-room", title: "Close the room or stop sharing", also: "Close the Room|Stop Sharing", more: "end leave quit disconnect finish tv kick player remove ban", text: () => (this.hosting() ? "**Close the Room** sends everyone out. You can't send out just one Player. To turn the TV off as well, use Stop Sharing in More Tools." : "Your room isn't open, so nobody is in it. You open it here, under **Invite Players**."), show: () => ["invite", "#btn-stop-host", "#btn-start-host"] },
               { id: "space", title: "Make more room for the map", also: "Fold this bar|Hide or show the page", more: "bigger collapse sidebar panel hide fullscreen", when: () => !ph(), text: "The arrow at the end of the bar under the map folds it. The tab on the edge of this page hides the page.", show: () => ["here", "#btn-dock-fold"] },
               { id: "tutorial", when: () => !ATTACK_TEST, title: "Do the Tutorial Again", also: "Back to My Table|Learn by Playing|Show Me How", more: "tutorial learn guide beginner lesson teach new practice course start intro", text: "Two parts of five small steps, on a practice map. Your own maps stay as they are, and Players see nothing of it.", acts: [["btn-tutor-1", "Run a Game", () => Tutorial.start(1)], ["btn-tutor-2", "Build Your Own Map", () => Tutorial.start(2)]] },
-              { id: "steps", title: "Get the first steps back", also: "Hide", more: "getting ready beginner start list", text: "The three steps for a new table show on the first page until you hide them.", act: ["btn-help-steps", "Show Me the First Steps", () => UI.hideSteps(false)] },
+              { id: "steps", title: "Get the first steps back", also: "Hide|Hide this", more: "getting ready beginner start list next slip", text: "The three steps for a new table show on the first page, and on a phone over the map, until you hide them.", act: ["btn-help-steps", "Show Me the First Steps", () => UI.hideSteps(false)] },
               ...Attack.helpTopics(true),
               { id: "guild", title: "Go back to Guildbinder", also: "Back to Guildbinder", more: "home site link apps", text: "**Back to Guildbinder** opens it in a new tab.", show: () => ["more", "#link-guildbinder"] },
               { id: "parts", title: "Open or Close Every Part", more: "fold collapse expand panel page section", text: "Tap a title on a page to open or close that part, or do them all at once here.", act: ["btn-inspector-toggle-all", "Open or Close Every Part", () => UI.toggleAllInspectorCards()] },
@@ -25085,12 +25196,13 @@
               { id: "grid", title: "Turn the grid on or off", also: "Grid", more: "squares lines", text: "**Grid** shows the squares. It changes only your own page.", show: () => ["more", "#btn-toggle-grid"] },
               { id: "screen", title: "Fill the screen with the map", also: "TV Mode|Full Screen|Fold this bar", more: "television big monitor fullscreen buttons", text: "**Full Screen** uses the whole screen. **TV Mode** also takes the buttons away; Esc brings them back.", show: () => ["more", "#btn-fullscreen"] },
               { id: "codm", title: "Help run the fight as a Co-DM", also: "How many hit points|Damage|Heal|Temp HP|Delete|Next Turn|Roll for Initiative", more: "cohost dm damage heal", when: () => CoDm.isCoDmClient(), text: "Tap a hero or a monster you can see: the bar beside them has damage, healing and conditions. The turn order has a button for the next turn." },
+              { id: "below", title: "See the rest of a page", also: "Show what's below", more: "scroll more down arrow cut off bottom panel", text: "A small arrow at the bottom means there is more below. Tap it, or slide the page up." },
               { id: "keys", title: "Keyboard Keys", key: "keys", more: "shortcut hotkey button", text: "**Keyboard Keys** lists every key that does something.", show: () => ["more", "#btn-shortcuts-help"] },
               { id: "own-view", title: "Go back to my own view", also: "Back to Your View", more: "dm return preview", when: () => !document.getElementById("app-shell").classList.contains("locked-player-client"), text: "This is what your Players see. **Back to Your View** is at the top.", show: () => ["here", "#btn-view-dm"] },
               { id: "leave", title: "Leave the room", also: "Leave", more: "quit exit stop go out", when: () => OnlineRoom.role === "client", text: "**Leave** is at the top. The same link brings you back.", show: () => ["here", "#btn-room-leave"] },
               { id: "snap", title: "Snap to Squares", key: "snap", more: "magnet grid align free anywhere", text: "**Snap to Squares** makes your hero land in a square. It changes only your own page.", show: () => ["more", "#btn-toggle-snap"] },
               { id: "point", title: "Point at something", also: "Point", key: "point", more: "ping flash show look attention", text: "With **Point**, tap the map: everyone sees a flash there.", show: () => ["here", '[data-rail="ping"]'] },
-              { id: "name", title: "Choose a name", also: "Choose a Name", more: "rename call who join guest nickname hero", when: () => OnlineRoom.role === "client" && RoomPlayers.me.guest, text: "**Choose a Name** tells the table who you are and gives you a hero.", show: () => (ph() ? ["more", '[data-go="name"]'] : ["here", "#btn-rp-name"]) },
+              { id: "name", title: "Choose a name", also: "Choose a Name", more: "rename call who join guest nickname hero", when: () => OnlineRoom.role === "client" && RoomPlayers.mayName(), text: "**Choose a Name** tells the table who you are and gives you a hero.", show: () => (ph() ? ["more", '[data-go="name"]'] : ["here", "#btn-rp-name"]) },
               { id: "back", title: "Come back after losing the connection", more: "disconnect reconnect offline reload refresh internet wifi drop lost rejoin", when: () => OnlineRoom.role === "client", text: "Keep this page open: it tries again by itself. If you closed it, open the same link on this device and you have your hero back." }
             ]
           };
@@ -25250,12 +25362,13 @@
         // The way to a page: its button in the rail, or More and then its line on a phone
         way(go, keys = []) {
           const el = !UI.isPhone() ? this.see(`[data-rail="${go}"]`) : this.see(`#more-tools [data-go="${go}"]`) || this.see('[data-rail="more"]');
-          return { id: `way-${go}-${el?.dataset.rail || el?.dataset.go}`, els: [el], keys };
+          const at = el?.dataset.rail || el?.dataset.go, name = { walls: "Walls and Doors", light: "Light and Fog", preview: "See What Players See" }[go];
+          return { id: `way-${go}-${at}`, els: [el], keys, tail: at === "more" ? `Press **More**, then **${name}**.` : `Press **${name}**.` };
         },
         token(name) { return State.tokens.find(t => t.name === name); },
         view(looked, look) {
           if (State.viewMode === "player") return { id: "look", els: [this.see("#btn-view-dm")], say: look, wide: true };
-          return UI.isPhone() ? this.way("preview") : { id: "view", els: [this.see("#btn-view-player")] };
+          return UI.isPhone() ? this.way("preview") : { id: "view", els: [this.see("#btn-view-player")], tail: "Press **See What Players See**." };
         },
         steps() {
           const T = this, c = () => State.grid.cellSize, phone = () => UI.isPhone();
@@ -25276,7 +25389,7 @@
                 return { id: from ? "end" : "start", world: T.join(T.sq(7, y1, 0.8), T.sq(7, y2, 0.8)), dots: [[7, y1], [7, y2]], next: from ? 1 : 0, say: from ? "Now tap the other mark." : words, keys };
               }
               const b = T.see(`[data-draw-tool="${tool}"]`);
-              return b ? { id: "tool", els: [b], keys } : T.way("walls", keys);
+              return b ? { id: "tool", els: [b], keys, tail: `Pick **${type[0].toUpperCase()}${type.slice(1)}**.` } : T.way("walls", keys);
             },
             done: () => fits(type, y1, y2),
             finish() { State.wallDraw.active = false; T.build(type === "wall" ? 1 : type === "door" ? 2 : 3); },
@@ -25305,10 +25418,10 @@
               doIt(id) { if (id !== "pick") return false; SelectionManager.setSelection("tokens", [T.token("Goblin Boss").id]); UI.renderInspector(); UI.setInspectorCollapsed(false); return true; } },
             { title: "Invite Your Players", say: "When you play for real, this opens a room and gives you a link. Your Players open it on their phone, with nothing to install.", next: true, at: () => ({ id: "invite", els: [T.see("#btn-online-room")], look: true }) }
           ] : [
-            { title: "Draw a Wall", say: "The outside walls are here already. Put one between the two rooms: open **Walls and Doors**.", hint: "Tap the first mark, then the second. The wall runs between them.", ...piece("draw-wall", "wall", 1, 8, ["w"], "Tap the first mark, then the second.") },
-            { title: "Add a Door", say: "A wall needs a way through. Pick **Door**.", hint: "Tap both marks on the wall. The door cuts its own gap.", ...piece("draw-door", "door", 3, 4, ["d"], "Tap both sides of the doorway.") },
-            { title: "Add a Window", say: "Everyone sees through a window, but nobody can walk through. Pick **Window**.", hint: "Tap both marks on the wall, like the door.", ...piece("draw-window", "window", 6, 7, ["n"], "Tap both sides of the window.") },
-            { title: "Make It Dark", say: "Now for night. Open **Light and Fog**.", hint: "Press Dark, then Place a Light, then tap the mark.",
+            { title: "Draw a Wall", say: "The outside walls are here already. Put one between the two rooms.", hint: "Tap the first mark, then the second. The wall runs between them.", ...piece("draw-wall", "wall", 1, 8, ["w"], "Tap the first mark, then the second.") },
+            { title: "Add a Door", say: "A wall needs a way through.", hint: "Tap both marks on the wall. The door cuts its own gap.", ...piece("draw-door", "door", 3, 4, ["d"], "Tap both sides of the doorway.") },
+            { title: "Add a Window", say: "Everyone sees through a window, but nobody can walk through.", hint: "Tap both marks on the wall, like the door.", ...piece("draw-window", "window", 6, 7, ["n"], "Tap both sides of the window.") },
+            { title: "Make It Dark", say: "Now for night.", hint: "Press Dark, then Place a Light, then tap the mark.",
               at() {
                 if (State.activeTool === "place-light") return { id: "torch", world: T.sq(4.5, 5.5, 0.9), dots: [[4.5, 5.5]], next: 0, say: "Tap the mark to put a torch there." };
                 const dark = State.lighting.globalMode === "darkness", b = T.see(dark ? "#btn-place-light" : "#btn-light-dark");
@@ -25321,7 +25434,7 @@
                 if (!this.looked || State.viewMode === "player") return T.view(this.looked, "The wall hides the monster in the far room. Walls do most of the hiding for you. Now go **Back to Your View**.");
                 if (State.activeTool === "fog-reveal") return { id: "paint", world: T.sq(9.5, 6, 1.1), dots: [[9.5, 6]], next: 0, say: "Drag over this spot. Players then see it, even with nobody there." };
                 const b = T.see("#btn-fog-reveal");
-                return b ? { id: "show", els: [b], say: "You can also uncover a spot yourself. Press **Show**." } : { ...T.way("light", ["4"]), say: "You can also uncover a spot yourself. Open **Light and Fog**." };
+                return b ? { id: "show", els: [b], say: "You can also uncover a spot yourself. Press **Show**." } : { ...T.way("light", ["4"]), say: "You can also uncover a spot yourself." };
               },
               tick() { if (State.viewMode === "player") this.looked = true; },
               done() {
@@ -25486,10 +25599,13 @@
             const keep = this.changed, h = this.home;
             this.changed = false;
             if (!keep) { await this.goHome(); return; }
+            const keepIt = async () => { delete sc.practice; sc.name = "Practice Map"; sc.nameChosen = true; await this.goHome(); State.hasUnsavedChanges = true; UI.showToast("It's under Your Maps now."); };
             UI.openPromptModal({
               title: "Keep the Practice Map?", label: "You changed something on it. Keep it as one of your maps, or remove it. Your own table is as you left it.", hideInput: true, confirmText: "Keep It", cancelText: "Remove It",
-              onConfirm: async () => { delete sc.practice; sc.name = "Practice Map"; sc.nameChosen = true; await this.goHome(); State.hasUnsavedChanges = true; UI.showToast("It's under Your Maps now."); },
-              onCancel: () => this.goHome()
+              onConfirm: keepIt,
+              onCancel: () => this.goHome(),
+              // No answer: still on the practice map, nothing happens; already on another one, it is kept
+              onDismiss: () => { if (this.practising()) this.changed = keep; else keepIt(); }
             });
           } finally { this._busy = false; }
         },
@@ -25513,7 +25629,7 @@
           const done = Boolean(this.ticked);
           card.innerHTML = `<div class="tutor-marks" aria-hidden="true">${this.list.map((_, k) => `<i class="${k < this.i || (done && k === this.i) ? "done" : k === this.i ? "now" : ""}"></i>`).join("")}</div>
             <h2 id="tutor-title">${s.title}</h2>
-            <p role="status">${done ? `<b class="tutor-ok">${ic("check", "ic-s")}Done</b>` : this.rich(this.now?.say || s.say)}</p>
+            <p role="status">${done ? `<b class="tutor-ok">${ic("check", "ic-s")}Done</b>` : this.rich([this.now?.say || s.say, this.now?.tail].filter(Boolean).join(" "))}</p>
             ${!done && this.stuck && s.hint ? `<p class="tutor-hint">${this.rich(s.hint)}</p>` : ""}
             ${s.next ? `<div class="tutor-do"><button type="button" class="btn btn-primary" data-tutor="next">Next</button></div>` : !done && this.stuck ? `<div class="tutor-do"><button type="button" class="btn" data-tutor="do">Do It for Me</button></div>` : ""}
             <div class="tutor-foot"><button type="button" class="link-btn" data-tutor="skip">Skip the Tutorial</button><span>${this.i + 1} of ${n}</span></div>`;
@@ -25617,6 +25733,7 @@
             if (!this.on || !(e.target instanceof Element) || this.onMap(e) || this.allows(e.target)) return;
             if (e.type === "click" && !e.isTrusted) return;   // the app's own
             e.preventDefault(); e.stopImmediatePropagation();
+            if (e.type === "click" && !this.ticked && this.now?.look && this.now.els.some(x => x.contains(e.target))) this.show(this.i + 1);   // only shown, but pressed: that counts as Next
           }, { capture: true });
           window.addEventListener("keydown", (e) => {
             if (!this.on) return;
@@ -25672,6 +25789,8 @@
         // Anything that puts something on the table closes the book
         check() { const el = this.el(); if (el && !el.hidden && !this.untouched()) this.hide(); },
         hide() { const el = this.el(); if (el) el.hidden = true; },
+        // No choice made: the empty grid under it, and the next start asks again
+        close() { this.hide(); UI.go("move"); },
         bind() {
           this.el()?.addEventListener("click", (e) => {
             const btn = e.target.closest("[data-fv]");
@@ -25683,6 +25802,7 @@
             else if (what === "map") document.getElementById("map-file-input").click();
             else if (what === "open") document.getElementById("session-file-input").click();
             else if (what === "empty") { this.hide(); UI.go("move"); Tutorial.offer(); }
+            else if (what === "close") this.close();
             else if (what === "help") { this.hide(); UI.go("help"); }
           });
         }
@@ -27124,9 +27244,10 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
         STEPS_KEY: "arcanetable_getting_ready_v1",
         stepsHidden() { try { return localStorage.getItem(this.STEPS_KEY) === "hidden"; } catch (_) { return false; } },
         stepsShown() { return State.viewMode === "dm" && !this.stepsHidden(); },
-        hideSteps(hide) {
+        // From the slip on a phone the map stays as it is
+        hideSteps(hide, stay = false) {
           try { if (hide) localStorage.setItem(this.STEPS_KEY, "hidden"); else localStorage.removeItem(this.STEPS_KEY); } catch (_) {}
-          this.go("home");
+          if (stay) this.renderNextSlip(); else this.go("home");
           if (hide) this.showToast("You find the first steps under Help");
         },
         steps() {
@@ -27173,7 +27294,7 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           el.hidden = !show;
           if (!show) return;
           const count = ["No steps done, three to go.", "One step done, two to go.", "Two steps done, one to go."][n];
-          el.innerHTML = `<button type="button" class="ns-text" data-go="home"><h2>Next: ${next.next}</h2><p>${count}</p></button><button type="button" class="btn btn-primary" data-step="${next.id}">${next.short}</button>`;
+          el.innerHTML = `<button type="button" class="ns-text" data-go="home"><h2>Next: ${next.next}</h2><p>${count}</p></button><button type="button" class="btn btn-primary" data-step="${next.id}">${next.short}</button><button type="button" class="tutor-x" data-hide-slip title="Hide this" aria-label="Hide this">${ic("x", "ic-s")}</button>`;
         },
         // One tap: open the room if there is none yet, then copy its link
         async copyInvite() {
@@ -27396,9 +27517,22 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           if (Tutorial.on) return;   // its card says what matters
           const el = document.getElementById("toast");
           el.textContent = msg;
-          el.classList.add("show");
+          if (ATTACK_TEST) el.parentElement.classList.toggle("over-page", this.isPhone() && !document.getElementById("app-shell").classList.contains("inspector-collapsed"));
+          const on = (v) => { el.classList.toggle("show", v); el.parentElement.classList.toggle("show", v); };
+          on(true);
           clearTimeout(this.toastTimer);
-          this.toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+          this.toastTimer = setTimeout(() => on(false), 2600);
+        },
+        hideToast() { clearTimeout(this.toastTimer); for (const id of ["toast", "toast-box"]) document.getElementById(id).classList.remove("show"); },
+        // Esc with nothing else to leave: what came up by itself goes, one at a time
+        closeNotice() {
+          const up = (id) => { const e = document.getElementById(id); return Spotlight.visible(e) ? e : null; };
+          if (InitiativeTracker.isOpen) InitiativeTracker.toggle(false);
+          else if (up("undo-bar")) HpUndo.hide();
+          else if (up("room-lost-notice")) document.getElementById("btn-room-lost-hide").click();
+          else if (up("dm-tab-notice")) document.getElementById("btn-dm-tab-notice-hide").click();
+          else if (up("tutor-note")) up("tutor-note").hidden = true;
+          else if (up("next-slip")) this.hideSteps(true, true);
         },
 
         toggleShortcutsModal(force = null) {
@@ -28501,7 +28635,8 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           }
         },
 
-        openPromptModal({ title = "Rename", label = "Name", value = "", placeholder = "", maxLength = 40, confirmText = "Save", onConfirm = null, hideInput = false, cancelText = "Cancel", onCancel = null } = {}) {
+        // onDismiss: closed without an answer (Close, Esc, a press beside it). It must be a safe "later" where "no" costs something
+        openPromptModal({ title = "Rename", label = "Name", value = "", placeholder = "", maxLength = 40, confirmText = "Save", onConfirm = null, hideInput = false, cancelText = "Cancel", onCancel = null, onDismiss = onCancel } = {}) {
           const modal = document.getElementById("prompt-modal");
           const titleEl = document.getElementById("prompt-modal-title");
           const labelEl = document.getElementById("prompt-modal-label");
@@ -28523,12 +28658,12 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
               this.closePromptModal();
               if (typeof cb === "function") cb(val);
             };
-            document.getElementById("btn-close-prompt-modal")?.addEventListener("click", cancel);
+            document.getElementById("btn-close-prompt-modal")?.addEventListener("click", () => this.dismissPrompt());
             document.getElementById("btn-prompt-cancel")?.addEventListener("click", cancel);
             okBtn?.addEventListener("click", submit);
             modal.addEventListener("click", (e) => {
               // The second click of a double-click that opened the window must not close it again
-              if (e.target === modal && performance.now() - (this._promptOpenedAt || 0) > 400) cancel();
+              if (e.target === modal && performance.now() - (this._promptOpenedAt || 0) > 400) this.dismissPrompt();
             });
             inputEl.addEventListener("keydown", (e) => {
               if (e.key === "Enter") {
@@ -28536,7 +28671,7 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
                 submit();
               } else if (e.key === "Escape") {
                 e.preventDefault();
-                cancel();
+                this.dismissPrompt();
               }
             });
           }
@@ -28544,6 +28679,7 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           this._promptPrevFocus = document.activeElement;
           this._promptOnConfirm = onConfirm;
           this._promptOnCancel = onCancel;
+          this._promptOnDismiss = onDismiss;
           const cancelBtn = document.getElementById("btn-prompt-cancel");
           if (cancelBtn) cancelBtn.textContent = cancelText;
           if (titleEl) titleEl.textContent = title;
@@ -28569,11 +28705,18 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           });
         },
 
+        dismissPrompt() {
+          const cb = this._promptOnDismiss;
+          this.closePromptModal();
+          if (typeof cb === "function") cb();
+        },
+
         closePromptModal() {
           const modal = document.getElementById("prompt-modal");
           if (modal) modal.classList.remove("visible", "on-table");
           this._promptOnConfirm = null;
           this._promptOnCancel = null;
+          this._promptOnDismiss = null;
           if (this._promptPrevFocus && typeof this._promptPrevFocus.focus === "function") {
             try { this._promptPrevFocus.focus(); } catch (_) {}
           }
@@ -29682,7 +29825,7 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
                 changeBy(sign * n);
               };
               amtEl.addEventListener("focus", () => amtEl.select());
-              amtEl.addEventListener("input", () => { this._hpAmt = amtEl.value.trim(); });
+              amtEl.addEventListener("input", () => { if (/\D/.test(amtEl.value)) amtEl.value = amtEl.value.replace(/\D/g, ""); this._hpAmt = amtEl.value; });
               amtEl.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); byAmount(-1); } });
               document.getElementById("btn-tok-dmg").addEventListener("click", () => byAmount(-1));
               document.getElementById("btn-tok-heal").addEventListener("click", () => byAmount(1));
@@ -31313,6 +31456,7 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
             if (go) { this.go(go.dataset.go); return; }
             const foot = e.target.closest?.("#page-foot button");
             if (foot) { this.onFoot(foot.id === "btn-tok-toggle-hidden" ? "hide" : foot.dataset.foot); return; }
+            if (e.target.closest?.("[data-hide-slip]")) { this.hideSteps(true, true); return; }
             const step = e.target.closest?.("#next-slip [data-step]");
             if (step) { this.doStep(step.dataset.step); return; }
             const who = e.target.closest?.("[data-fight-tok]");
@@ -31326,8 +31470,8 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           document.addEventListener("pointerdown", (e) => {
             const t = e.target;
             if (!t.closest) return;
-            if (!t.closest("#more-tools, .leftbar")) this.toggleMore(false);
-            if (!t.closest("#scenebar, #btn-maps, .modal-backdrop")) this.toggleMaps(false);
+            if (!t.closest("#more-tools, .leftbar, .more-below")) this.toggleMore(false);
+            if (!t.closest("#scenebar, #btn-maps, .modal-backdrop, .more-below")) this.toggleMaps(false);
           }, true);
           document.getElementById("btn-undo").addEventListener("click", () => this.undoLast());
           document.getElementById("btn-end-fight").addEventListener("click", () => this.askEndFight());
@@ -31397,6 +31541,7 @@ text: () => (Help.picked() ? `Press **Attack** on ${Help.picked().name}’s page
           HotKeys.init();
           Help.bind();
           Tutorial.bind();
+          MoreBelow.bind();
 
           // The table: the TV, the room, saving
           document.getElementById("btn-popout-player").addEventListener("click", () => { this.toggleMore(false); SyncManager.openPlayerWindow(); });
